@@ -13,7 +13,7 @@ header,.controls,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:cente
 </style>
 <main>
 <header><h1>I got ADHD</h1><div class="actions"><button id="inspect">低头看书</button><button id="restart">重新开始</button></div></header>
-<p>碰到书签会自动翻页。草地间的缺口通往下一行，遇到怪物可以跳过去。</p>
+<p>碰到书签会自动翻页。平台间的缺口通往下一行，遇到怪物可以跳过去。</p>
 <canvas id="study" width="640" height="360" aria-label="从桌前看向书房和摊在木桌上的书"></canvas>
 <canvas id="page" width="360" height="250" aria-label="书页平台关卡"></canvas>
 <div class="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
@@ -32,7 +32,7 @@ const pageCount=20;
 let bookPage=1, turn=1, turnDirection=1;
 const alternatives=[
   rows,
-  ['窗前落下一束光，照亮了摊开的书本。','故事沿着纸面走到河岸，水面映出天光。','小人穿过草地找到了河边的石桥，风来。','他把刚拾到的那一枚黄叶夹在书的末尾。'],
+  ['窗前落下一束光，照亮了摊开的书本。','故事沿着纸面走到河岸，水面映出天光。','小人穿过原野找到了河边的石桥，风来。','他把刚拾到的那一枚黄叶夹在书的末尾。'],
   ['云从山的背后起，绕过安静的小村庄。','旅人听见一只鸟在林里，便停步侧耳听。','他循着鸟声找到了山坡上的小屋，天晴。','屋内的一盏小灯照亮了他回家的那条路。'],
   ['雨沿着窗台落下，打湿了早晨的小路。','行人把外衣轻轻披肩上，踩过青石小路。','桥头有一间亮着暖灯的旧书铺子，灯暖。','他推开木门拾起了一本已经褪色的旧书。'],
   ['桌上的影子拉长，太阳走到了山西面。','旅人沿着一行清楚的字，看见远处群山。','风把山间的故事吹到了他的耳边，声轻。','他坐下来把这一整段故事一笔笔地写完。']
@@ -530,19 +530,6 @@ function drawStick(stride) {
   ctx.lineTo(7-stride,-14);
   ctx.stroke();
 }
-function drawGrass(x,y,index) {
-  ctx.fillStyle = '#815537';
-  ctx.fillRect(x,y+5,cell,16);
-  ctx.fillStyle = '#a97449';
-  ctx.fillRect(x+3,y+13,5,3);
-  ctx.fillRect(x+16,y+17,6,2);
-  ctx.fillStyle = '#528741';
-  ctx.fillRect(x,y,cell,8);
-  ctx.fillStyle = '#8cba59';
-  ctx.fillRect(x,y,cell,3);
-  ctx.fillRect(x+5+(index%3)*3,y-2,2,4);
-  ctx.fillRect(x+19,y-3,2,5);
-}
 function drawPage(time, direction) {
   ctx.fillStyle = '#f3dfb8';
   ctx.fillRect(0,0,viewWidth,viewHeight);
@@ -578,17 +565,12 @@ function drawPage(time, direction) {
     letters.forEach((letter, index) => {
       const x = origin + index * cell;
       const solid = supports({letters},x+cell/2);
-      const grass = bookPage>=15?1:rise(.13+index*.012,.86+index*.006,progress)*.85;
-      if (solid && grass > 0) {
-        ctx.globalAlpha = grass;
-        drawGrass(x,y,index);
-      }
-      ctx.globalAlpha = solid ? 1-grass : 1-sky*.56;
+      ctx.globalAlpha = solid ? 1 : 1-sky*.56;
       ctx.fillStyle = letter === '，' ? '#a33221' : '#34281f';
       ctx.fillText(glyphs[row][index],x+cell/2,y);
       if(bookPage>=11&&solid&&!glyphs[row][index]){
         ctx.globalAlpha=bookPage>=15?.88:.51;
-        ctx.fillStyle=['#4f7847','#729061','#a78258','#688794'][(index+row*3)%4];
+        ctx.fillStyle=['#465c76','#715b83','#956c70','#507686'][(index+row*3)%4];
         const height=4+(index*7+row)%8;
         ctx.beginPath();
         ctx.moveTo(x,y+4);
