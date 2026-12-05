@@ -10,7 +10,11 @@ main{max-width:960px;margin:auto}
 header,.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h1{margin:0;font:700 clamp(30px,6vw,58px)/1.1 Georgia,serif}
 p{color:#ddd3bd;line-height:1.6}
-.scene{perspective:1400px;margin:24px 5px 34px}
+.scene{position:relative;isolation:isolate;display:grid;place-items:center;perspective:1200px;min-height:430px;margin:24px 0 22px;overflow:hidden;border:4px solid #54392e;background:#22282e}
+#study{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;border-radius:0}
+.scene::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #16151bb0;z-index:0}
+.scene .book{width:min(62%,540px);grid-template-columns:2fr 5fr;z-index:1;transform:rotateX(13deg) rotateZ(-5deg);margin:19px 0 0 4%}
+@media(max-width:600px){.scene .book{width:80%;max-width:400px;grid-template-columns:1fr;margin-left:4%}.scene{min-height:320px}}
 .book{position:relative;display:grid;grid-template-columns:1fr 2fr;transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-5deg);border-radius:8px;background:#e6d1a8;color:#35251d;box-shadow:0 26px 28px #10181bcc}
 .book::before,.book::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none}
 .book::before{background:#673828;transform:translateZ(-18px) scale(1.025);box-shadow:0 5px 0 #38201b}
@@ -29,9 +33,9 @@ button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}
 <main>
 <header><h1>I got ADHD</h1><button id="restart">重新开始</button></header>
 <p>沿着文字走。走进彩色逗号会掉到下一行，跳起来可以跨过它。</p>
-<div class="scene"><div class="book">
+<div class="scene"><canvas id="study" width="320" height="210" aria-hidden="true"></canvas><div class="book">
 <aside class="leaf"><small>第一章</small><h2>掉进字里行间</h2><p>走到最后一行右端的书签。</p></aside>
-<canvas id="page" width="576" height="450" aria-label="书页关卡，文字是平台，逗号是缺口。"></canvas>
+<canvas id="page" width="360" height="250" aria-label="书页关卡，文字是平台，逗号是缺口。"></canvas>
 </div></div>
 <div class="controls">
 <div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div>
@@ -87,10 +91,88 @@ function step(p, direction, jump, dt) {
   }
   if (p.y > 482) Object.assign(p, start);
 }
+
+const viewWidth = 360;
+const viewHeight = 250;
+const pageWidth = 576;
+const pageHeight = 450;
+function focus(p) {
+  return {
+    x: Math.max(0, Math.min(pageWidth - viewWidth, p.x - viewWidth * .44)),
+    y: Math.max(0, Math.min(pageHeight - viewHeight, p.y - viewHeight * .48))
+  };
+}
+const camera = focus(player);
+function follow(camera, player, dt) {
+  const target = focus(player);
+  const blend = 1 - Math.exp(-12 * dt);
+  camera.x += (target.x - camera.x) * blend;
+  camera.y += (target.y - camera.y) * blend;
+}
+
 // Browser controls and rendering.
 const canvas = document.getElementById('page');
 const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
+
+function drawStudy() {
+  const room = document.getElementById('study').getContext('2d');
+  const project = (x, y, z) => [112 + x - y * .55, 108 + x * .12 + y * .29 - z];
+  function face(color, corners) {
+    room.fillStyle = color;
+    room.beginPath();
+    corners.forEach((corner, index) => {
+      const [x, y] = project(...corner);
+      if (index === 0) room.moveTo(Math.round(x), Math.round(y));
+      else room.lineTo(Math.round(x), Math.round(y));
+    });
+    room.closePath();
+    room.fill();
+  }
+  function box(x, y, z, width, depth, height, colors) {
+    const right = x + width, front = y + depth, top = z + height;
+    face(colors[0], [[x,y,top],[right,y,top],[right,front,top],[x,front,top]]);
+    face(colors[1], [[right,y,top],[right,front,top],[right,front,z],[right,y,z]]);
+    face(colors[2], [[x,front,top],[right,front,top],[right,front,z],[x,front,z]]);
+  }
+  const walnut = ['#a06642','#533732','#754b38'];
+  const books = [
+    ['#d79b54','#835136','#ab6b3c'], ['#79a391','#385752','#527b6b'],
+    ['#c97b6b','#673a41','#995951'], ['#a4a5be','#52566c','#717b95']
+  ];
+  room.fillStyle = '#22282e';
+  room.fillRect(0,0,320,210);
+  for (let y = 0; y < 212; y += 24) {
+    for (let x = 0; x < 225; x += 28) {
+      const shade = ['#755043','#69473d','#805844'][(x / 28 + 2 * y / 24) % 3];
+      face(shade, [[x,y,0],[x+27,y,0],[x+27,y+23,0],[x,y+23,0]]);
+    }
+  }
+  box(0,-8,0,225,8,110,['#4b5660','#2e363e','#3e4c52']);
+  box(-6,0,0,6,212,110,['#50565d','#303b40','#3e4c52']);
+  box(0,0,0,225,3,5,walnut);
+  box(83,0,46,55,4,50,walnut);
+  box(87,4,50,47,1,42,['#d1ae77','#6e848b','#788e98']);
+  box(109,5,51,3,1,41,walnut);
+  box(87,5,69,47,1,3,walnut);
+  box(12,4,0,52,14,91,walnut);
+  for (const z of [10,36,62]) {
+    box(15,17,z,46,1,23,['#503934','#503934','#503934']);
+    for (let i = 0; i < 6; i++) box(17+i*7,15,z+2,5,7,13+(i*7)%8,books[i%books.length]);
+    box(12,3,z,52,22,3,walnut);
+  }
+  box(12,3,87,52,22,4,walnut);
+  for (const x of [50,177]) for (const y of [63,149]) box(x,y,0,7,7,42,walnut);
+  box(44,55,42,145,107,8,walnut);
+  box(46,57,50,140,102,2,['#a9764e','#684536','#81563f']);
+  box(58,65,52,25,15,3,books[0]);
+  box(61,67,55,24,14,4,books[1]);
+  box(170,69,52,15,12,3,walnut);
+  box(177,73,55,2,3,23,walnut);
+  box(169,68,78,20,14,8,['#edc37e','#926845','#bd9056']);
+}
+drawStudy();
+
 const keys = new Set();
 const pointers = new Map();
 let jumpRequested = false;
@@ -119,11 +201,14 @@ for (const button of document.querySelectorAll('[data-move]')) {
 document.getElementById('jump').addEventListener('click', () => { jumpRequested = true; });
 document.getElementById('restart').addEventListener('click', event => {
   Object.assign(player,start);
+  Object.assign(camera,focus(player));
   jumpRequested = false;
   event.currentTarget.blur();
 });
 function draw(time, direction) {
-  ctx.clearRect(0,0,576,450);
+  ctx.clearRect(0,0,viewWidth,viewHeight);
+  ctx.save();
+  ctx.translate(-Math.round(camera.x),-Math.round(camera.y));
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#614634';
@@ -145,7 +230,8 @@ function draw(time, direction) {
   }
   ctx.fillStyle = '#9c3b28';
   ctx.fillRect(finish - 7, 339, 14, 20);
-  ctx.clearRect(finish - 2, 355, 4, 4);
+  ctx.fillStyle = '#f3dfb8';
+  ctx.fillRect(finish - 2, 355, 4, 4);
   ctx.save();
   ctx.translate(Math.round(player.x),Math.round(player.y));
   ctx.scale(player.facing,1);
@@ -165,6 +251,7 @@ function draw(time, direction) {
   ctx.fillStyle = '#b64a32';
   ctx.fillRect(-10,-21,18,3);
   ctx.restore();
+  ctx.restore();
 }
 const tick = 1 / 120;
 let last;
@@ -176,7 +263,10 @@ function frame(time) {
   const direction = Number(right.some(key => keys.has(key)) || touch.includes('right'))
     - Number(left.some(key => keys.has(key)) || touch.includes('left'));
   while (elapsed >= tick) {
+    const previousY = player.y;
     step(player,direction,jumpRequested,tick);
+    if (previousY > pageHeight && player.y === start.y) Object.assign(camera,focus(player));
+    follow(camera,player,tick);
     jumpRequested = false;
     elapsed -= tick;
   }
