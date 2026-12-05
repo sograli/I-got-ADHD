@@ -8,15 +8,16 @@
 header,.controls,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}h1{margin:0;font:700 clamp(28px,5vw,48px)/1 Georgia,serif}p{color:#ddd0b9;line-height:1.5}
 #study{display:block;width:100%;height:auto;max-height:68svh;object-fit:fill;background:#85664f;border:3px solid #735444;cursor:pointer}
 #page{display:none}#page.fallback{display:block;width:min(100%,640px);margin:auto}
-.controls{margin-top:14px}button{font:inherit;color:inherit;background:#334347;border:1px solid #b49778;padding:8px 13px;border-radius:4px;min-height:44px;cursor:pointer}button:active{background:#516263}button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}[data-move]{touch-action:none}[hidden]{display:none!important}
+.controls{margin-top:14px}button{font:inherit;color:inherit;background:#334347;border:1px solid #b49778;padding:8px 13px;border-radius:4px;min-height:44px;cursor:pointer}nav{margin-top:14px}button:disabled{opacity:.42;cursor:default}button:active{background:#516263}button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}[data-move]{touch-action:none}[hidden]{display:none!important}
 @media(max-width:580px){body{padding:14px 10px}#study{max-height:none}}
 </style>
 <main>
 <header><h1>I got ADHD</h1><div class="actions"><button id="inspect">低头看书</button><button id="restart">重新开始</button></div></header>
-<p>走进逗号会掉到下一行。到最后一行找书签。</p>
+<p>探索书页，走到书签继续翻页。逗号消失后，草地或图形之间的缺口仍可通往下一行。</p>
 <canvas id="study" width="640" height="360" aria-label="从桌前看向书房和摊在木桌上的书"></canvas>
 <canvas id="page" width="360" height="250" aria-label="书页平台关卡"></canvas>
 <div class="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
+<nav class="actions" aria-label="翻页"><button id="prevPage">上一页</button><output id="pageNumber" aria-live="polite">第 1 / 20 页</output><button id="nextPage">下一页</button></nav>
 <p id="status" role="status">第 1 / 4 行</p>
 </main>
 <script>
@@ -27,12 +28,36 @@ const rows = [
   '书页藏着一条小路一直通向远方，风起。',
   '字里行间的光慢慢亮起照见一枚旧书签。'
 ];
+const pageCount=20;
+let bookPage=1, turn=1, turnDirection=1;
+const alternatives=[
+  rows,
+  ['窗前落下一束光，照亮了摊开的书本。','故事沿着纸面走到河岸，水面映出天光。','小人穿过草地找到了河边的石桥，风来。','他把刚拾到的那一枚黄叶夹在书的末尾。'],
+  ['云从山的背后起，绕过安静的小村庄。','旅人听见一只鸟在林里，便停步侧耳听。','他循着鸟声找到了山坡上的小屋，天晴。','屋内的一盏小灯照亮了他回家的那条路。'],
+  ['雨沿着窗台落下，打湿了早晨的小路。','行人把外衣轻轻披肩上，踩过青石小路。','桥头有一间亮着暖灯的旧书铺子，灯暖。','他推开木门拾起了一本已经褪色的旧书。'],
+  ['桌上的影子拉长，太阳走到了山西面。','旅人沿着一行清楚的字，看见远处群山。','风把山间的故事吹到了他的耳边，声轻。','他坐下来把这一整段故事一笔笔地写完。']
+];
+function wordPlatform(page,row,letters) {
+  const source=Array.from(alternatives[Math.min(page-1,4)][row]).filter(c=>c!=='，');
+  if(page>5) for(let i=source.length-1;i>0;i--){
+    const j=(page*29+row*17+i*11)%(i+1);
+    [source[i],source[j]]=[source[j],source[i]];
+  }
+  let pos=0;
+  return letters.map(letter=>{
+    if(page>=16) return '';
+    if(letter==='，') return letter;
+    const i=pos++;
+    return page>=11&&(i%4===1||(i+page)%7===0)?'':source[i]??'';
+  });
+}
 const origin = 35;
 const cell = 27;
 const platforms = rows.map((text, index) => ({
   y: 112 + index * 87,
   letters: Array.from(text)
 }));
+let glyphs=platforms.map(({letters},row)=>wordPlatform(bookPage,row,letters));
 const start = {x: origin + cell / 2, y: platforms[0].y, vy: 0, row: 0, facing: 1, won: false};
 const player = {...start};
 let exploration = 0;
@@ -99,6 +124,29 @@ function follow(camera, player, dt) {
 const canvas = document.getElementById('page');
 const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
+const prevPage=document.getElementById('prevPage');
+const nextPage=document.getElementById('nextPage');
+const pageNumber=document.getElementById('pageNumber');
+function refreshPages(){
+  prevPage.disabled=bookPage===1;
+  nextPage.disabled=bookPage===pageCount;
+  pageNumber.textContent='第 '+bookPage+' / '+pageCount+' 页';
+}
+function enterPage(page,reset=false){
+  if(page<1 || page>pageCount || (!reset&&page===bookPage)) return;
+  turnDirection=page>=bookPage?1:-1;
+  bookPage=page;
+  glyphs=platforms.map(({letters},row)=>wordPlatform(page,row,letters));
+  turn=reset||reduced.matches?1:0;
+  if(reset) exploration=0;
+  Object.assign(player,start);
+  Object.assign(camera,focus(player));
+  jumpRequested=false;
+  refreshPages();
+}
+prevPage.addEventListener('click',()=>enterPage(bookPage-1));
+nextPage.addEventListener('click',()=>enterPage(bookPage+1));
+refreshPages();
 
 const screen = document.getElementById('study');
 const scene = screen.getContext('2d');
@@ -106,7 +154,7 @@ const inspect = document.getElementById('inspect');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const seated = {height:1.43, z:.8, pitch:.23, x:0};
 const reading = {height:1.65, z:1.58, pitch:.76, x:.31};
-const eye = {...seated};
+const eye = {...seated,tilt:0,zoom:1};
 let close = false;
 let corners = [];
 function changeView() {
@@ -315,32 +363,48 @@ for(let i=0;i<3;i++){
   box(x,y,z,.37-i*.03,.066,.28-i*.03,covers[i]);
   box(x+.01,y+.012,z-.002,.34-i*.03,.039,.004,paperEdge);
 }
+function projectBook(x,y,z){
+  const a=eye.tilt, height=y-.805, depth=z-2.08;
+  return project(x,.805+height*Math.cos(a)+depth*Math.sin(a),2.08+depth*Math.cos(a)-height*Math.sin(a));
+}
+let framing={scale:1,x:0,y:0};
 function project(x,y,z) {
   const up=y-eye.height, ahead=z-eye.z;
   const sine=Math.sin(eye.pitch), cosine=Math.cos(eye.pitch);
   const depth=ahead*cosine-up*sine;
-  const focal=screen.height*(screen.width<400?.77:1.01);
-  return [screen.width/2+(x-eye.x)*focal/depth,screen.height*.47-(up*cosine+ahead*sine)*focal/depth,depth];
+  const focal=screen.height*(screen.width<400?.77:1.01)*eye.zoom;
+  return [framing.x+(screen.width/2+(x-eye.x)*focal/depth)*framing.scale,framing.y+(screen.height*.47-(up*cosine+ahead*sine)*focal/depth)*framing.scale,depth];
 }
 const roomBackdrop = document.createElement('canvas');
 const backdrop = roomBackdrop.getContext('2d');
 let viewpoint = '';
 function drawRoom(dt) {
   if(!scene) return;
-  const target=close?reading:seated;
-  for(const key of ['height','z','pitch','x']) {
+  const base=close?reading:seated;
+  const unfold=(bookPage-1)/(pageCount-1);
+  const target={height:base.height+.17*unfold,z:base.z+(close?-.08:.35)*unfold,
+    pitch:base.pitch+(close?-.10:.10)*unfold,x:base.x+(close?-.04:.13)*unfold,
+    tilt:.69*unfold,zoom:1+(close?.025:.21)*unfold};
+  for(const key of ['height','z','pitch','x','tilt','zoom']) {
     const delta=target[key]-eye[key];
     eye[key]=Math.abs(delta)<.0001||reduced.matches?target[key]:eye[key]+delta*(1-Math.exp(-8*dt));
   }
   const key = [screen.width,screen.height,...Object.values(eye)].join(',');
   if (key !== viewpoint) {
     viewpoint = key;
+    framing={scale:1,x:0,y:0};
+    const bounds=[0,.25,.5,.75,1].flatMap(u=>[paper.near,paper.far].map(z=>projectBook(paper.left+(paper.right-paper.left)*u,pageY(u),z)));
+    const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    framing.scale=Math.min(1,(screen.width-16)/(maxX-minX),(screen.height-16)/(maxY-minY));
+    framing.x=Math.max(8-minX*framing.scale,Math.min(0,screen.width-8-maxX*framing.scale));
+    framing.y=Math.max(8-minY*framing.scale,Math.min(0,screen.height-8-maxY*framing.scale));
     roomBackdrop.width=screen.width;
     roomBackdrop.height=screen.height;
     backdrop.fillStyle='#c69d7f';
     backdrop.fillRect(0,0,screen.width,screen.height);
     const projectedFaces=meshes.map(({color,points,layer})=>{
-    const pixels=points.map(point=>project(...point));
+    const pixels=points.map(point=>(layer>=4&&layer<4.3?projectBook:project)(...point));
     return {color,pixels,layer,depth:pixels.reduce((sum,p)=>sum+p[2],0)/4};
   }).filter(face=>face.pixels.every(p=>p[2]>.04)).sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
     for(const {color,pixels} of projectedFaces) {
@@ -355,8 +419,8 @@ function drawRoom(dt) {
   const dim = rise(.03,1,exploration);
   if (dim > 0) {
     const bookEdge = [
-      project(-.96,.86,3.15),project(.95,.86,3.15),
-      project(.95,.81,2.08),project(-.96,.81,2.08)
+      projectBook(-.96,.86,3.15),projectBook(.95,.86,3.15),
+      projectBook(.95,.81,2.08),projectBook(-.96,.81,2.08)
     ];
     scene.save();
     scene.beginPath();
@@ -368,7 +432,7 @@ function drawRoom(dt) {
     scene.restore();
   }
   const {left,right,far,near,height}=paper;
-  corners=[project(left,height,far),project(right,pageY(1),far),project(right,pageY(1),near),project(left,height,near)];
+  corners=[projectBook(left,height,far),projectBook(right,pageY(1),far),projectBook(right,pageY(1),near),projectBook(left,height,near)];
   scene.imageSmoothingEnabled=true;
   const columns=8;
   for(let col=0;col<columns;col++){
@@ -377,7 +441,7 @@ function drawRoom(dt) {
     const y=pageY(u)+.002,nextY=pageY(v)+.002;
     for(let line=0;line<viewHeight;line+=5){
       const z=far+(near-far)*line/viewHeight,nextZ=far+(near-far)*(line+5)/viewHeight;
-      const a=project(x,y,z),b=project(nextX,nextY,z),c=project(x,y,nextZ);
+      const a=projectBook(x,y,z),b=projectBook(nextX,nextY,z),c=projectBook(x,y,nextZ);
       scene.setTransform(b[0]-a[0],b[1]-a[1],c[0]-a[0],c[1]-a[1],a[0],a[1]);
       scene.drawImage(canvas,u*viewWidth,line,(v-u)*viewWidth,5,0,0,1.035,1.12);
     }
@@ -424,10 +488,7 @@ for (const button of document.querySelectorAll('[data-move]')) {
 }
 document.getElementById('jump').addEventListener('click', () => { jumpRequested = true; });
 document.getElementById('restart').addEventListener('click', event => {
-  Object.assign(player,start);
-  exploration = 0;
-  Object.assign(camera,focus(player));
-  jumpRequested = false;
+  enterPage(1,true);
   event.currentTarget.blur();
 });
 function drawStick(stride) {
@@ -462,7 +523,7 @@ function drawGrass(x,y,index) {
 function drawPage(time, direction) {
   ctx.fillStyle = '#f3dfb8';
   ctx.fillRect(0,0,viewWidth,viewHeight);
-  const sky = rise(.10,.91,exploration);
+  const sky = Math.max(rise(.10,.91,exploration),rise(11,18,bookPage));
   ctx.globalAlpha = sky;
   const atmosphere = ctx.createLinearGradient(0,0,0,viewHeight);
   atmosphere.addColorStop(0,'#74b6df');
@@ -484,24 +545,37 @@ function drawPage(time, direction) {
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#614634';
   ctx.font = '16px serif';
-  ctx.globalAlpha = 1-sky;
+  ctx.globalAlpha = (1-sky)*(bookPage<=5?1:0);
   ctx.fillText('第一章 · 掉进字里行间', origin, 28);
   ctx.globalAlpha = 1;
-  for (const {y,letters} of platforms) {
+  for (const [row,{y,letters}] of platforms.entries()) {
     ctx.font = '24px "Songti SC", SimSun, serif';
     ctx.textAlign = 'center';
     letters.forEach((letter, index) => {
       const x = origin + index * cell;
       const solid = supports({letters},x+cell/2);
-      const grass = rise(.16+index*.011,.82+index*.008,exploration);
+      const grass = Math.max(rise(.16+index*.011,.82+index*.008,exploration),rise(12,20,bookPage))*(bookPage<=15?.32:1);
       if (solid && grass > 0) {
         ctx.globalAlpha = grass;
         drawGrass(x,y,index);
       }
       ctx.globalAlpha = solid ? 1-grass : 1-sky*.56;
       ctx.fillStyle = letter === '，' ? '#a33221' : '#34281f';
-      ctx.fillText(letter,x + cell / 2,y);
-      if (letter === '，') {
+      ctx.fillText(glyphs[row][index],x+cell/2,y);
+      if(bookPage>=11&&solid&&!glyphs[row][index]){
+        ctx.globalAlpha=bookPage>=16?.88:.51;
+        ctx.fillStyle=['#4f7847','#729061','#a78258','#688794'][(index+row*3)%4];
+        const height=4+(index*7+row)%8;
+        ctx.beginPath();
+        ctx.moveTo(x,y+4);
+        ctx.lineTo(x+10,y-height);
+        ctx.lineTo(x+cell,y+3);
+        ctx.lineTo(x+cell,y+7);
+        ctx.lineTo(x,y+7);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (letter === '，' && bookPage<16) {
         ctx.fillRect(x + 12,y + 32,3,8);
         ctx.fillRect(x + 9,y + 37,9,2);
         ctx.fillRect(x + 11,y + 39,5,2);
@@ -547,6 +621,16 @@ function drawPage(time, direction) {
   ctx.fillRect(-2,-11,4,4);
   ctx.restore();
   ctx.restore();
+  if(turn<1){
+    const width=viewWidth*(1-turn);
+    const x=turnDirection>0?0:viewWidth-width;
+    const edge=turnDirection>0?x+width:x;
+    const shade=ctx.createLinearGradient(turnDirection>0?Math.max(0,edge-30):edge,0,turnDirection>0?edge:Math.min(viewWidth,edge+30),0);
+    shade.addColorStop(0,turnDirection>0?'#f5dfbb':'#9b704d');
+    shade.addColorStop(1,turnDirection>0?'#9b704d':'#f5dfbb');
+    ctx.fillStyle=shade;
+    ctx.fillRect(x,0,width,viewHeight);
+  }
 }
 const tick = 1 / 120;
 let last;
@@ -561,7 +645,8 @@ function frame(time) {
   while (elapsed >= tick) {
     const previousY = player.y;
     const previousX = player.x;
-    step(player,direction,jumpRequested,tick);
+    if(turn>=1) step(player,direction,jumpRequested,tick);
+    turn=Math.min(1,turn+tick/.43);
     const respawned = previousY > pageHeight && player.y === start.y;
     recordMovement(previousX,respawned);
     if (respawned) Object.assign(camera,focus(player));
@@ -569,7 +654,7 @@ function frame(time) {
     jumpRequested = false;
     elapsed -= tick;
   }
-  const message = player.won ? '找到书签了！' : player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
+  const message = player.won ? (bookPage<pageCount?'找到书签了，点「下一页」继续。':'读到最后一页了。') : player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
   if (message !== status.textContent) status.textContent = message;
   drawPage(time,direction);
   drawRoom(Math.min(0.05, frameDelta));
