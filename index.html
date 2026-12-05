@@ -35,6 +35,16 @@ const platforms = rows.map((text, index) => ({
 }));
 const start = {x: origin + cell / 2, y: platforms[0].y, vy: 0, row: 0, facing: 1, won: false};
 const player = {...start};
+let exploration = 0;
+const awakeningDistance = 365;
+const clamp01 = value => Math.max(0,Math.min(1,value));
+function rise(from,to,value) {
+  const t = clamp01((value-from)/(to-from));
+  return t*t*(3-2*t);
+}
+function recordMovement(previousX, respawned) {
+  if (!respawned) exploration = Math.min(1,exploration+Math.abs(player.x-previousX)/awakeningDistance);
+}
 const finish = origin + (platforms.at(-1).letters.length - 1.5) * cell;
 function supports(platform, x) {
   const letter = platform.letters[Math.floor((x - origin) / cell)];
@@ -342,6 +352,21 @@ function drawRoom(dt) {
     }
   }
   scene.drawImage(roomBackdrop,0,0);
+  const dim = rise(.03,1,exploration);
+  if (dim > 0) {
+    const bookEdge = [
+      project(-.96,.86,3.15),project(.95,.86,3.15),
+      project(.95,.81,2.08),project(-.96,.81,2.08)
+    ];
+    scene.save();
+    scene.beginPath();
+    scene.rect(0,0,screen.width,screen.height);
+    bookEdge.forEach(([x,y],i)=>i ? scene.lineTo(x,y) : scene.moveTo(x,y));
+    scene.closePath();
+    scene.fillStyle = 'rgba(19,15,27,'+(dim*.73)+')';
+    scene.fill('evenodd');
+    scene.restore();
+  }
   const {left,right,far,near,height}=paper;
   corners=[project(left,height,far),project(right,pageY(1),far),project(right,pageY(1),near),project(left,height,near)];
   scene.imageSmoothingEnabled=true;
@@ -400,25 +425,80 @@ for (const button of document.querySelectorAll('[data-move]')) {
 document.getElementById('jump').addEventListener('click', () => { jumpRequested = true; });
 document.getElementById('restart').addEventListener('click', event => {
   Object.assign(player,start);
+  exploration = 0;
   Object.assign(camera,focus(player));
   jumpRequested = false;
   event.currentTarget.blur();
 });
+function drawStick(stride) {
+  ctx.strokeStyle = '#392c21';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(1,-28,4.8,0,Math.PI*2);
+  ctx.moveTo(1,-23);
+  ctx.lineTo(0,-11);
+  ctx.lineTo(-5-stride,0);
+  ctx.moveTo(0,-11);
+  ctx.lineTo(5+stride,0);
+  ctx.moveTo(-6+stride,-15);
+  ctx.lineTo(1,-20);
+  ctx.lineTo(7-stride,-14);
+  ctx.stroke();
+}
+function drawGrass(x,y,index) {
+  ctx.fillStyle = '#815537';
+  ctx.fillRect(x,y+5,cell,16);
+  ctx.fillStyle = '#a97449';
+  ctx.fillRect(x+3,y+13,5,3);
+  ctx.fillRect(x+16,y+17,6,2);
+  ctx.fillStyle = '#528741';
+  ctx.fillRect(x,y,cell,8);
+  ctx.fillStyle = '#8cba59';
+  ctx.fillRect(x,y,cell,3);
+  ctx.fillRect(x+5+(index%3)*3,y-2,2,4);
+  ctx.fillRect(x+19,y-3,2,5);
+}
 function drawPage(time, direction) {
   ctx.fillStyle = '#f3dfb8';
   ctx.fillRect(0,0,viewWidth,viewHeight);
+  const sky = rise(.10,.91,exploration);
+  ctx.globalAlpha = sky;
+  const atmosphere = ctx.createLinearGradient(0,0,0,viewHeight);
+  atmosphere.addColorStop(0,'#74b6df');
+  atmosphere.addColorStop(1,'#d1efec');
+  ctx.fillStyle = atmosphere;
+  ctx.fillRect(0,0,viewWidth,viewHeight);
+  ctx.fillStyle = '#f9f7e8';
+  for (const [x,y,size] of [[48,51,32],[195,23,39],[349,72,34],[472,42,29]]) {
+    const px = Math.round(x-camera.x*.55);
+    const py = Math.round(y-camera.y*.08);
+    ctx.fillRect(px,py,size,6);
+    ctx.fillRect(px+6,py-5,size-11,5);
+    ctx.fillRect(px+12,py-9,size-22,4);
+  }
+  ctx.globalAlpha = 1;
   ctx.save();
   ctx.translate(-Math.round(camera.x),-Math.round(camera.y));
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#614634';
   ctx.font = '16px serif';
+  ctx.globalAlpha = 1-sky;
   ctx.fillText('第一章 · 掉进字里行间', origin, 28);
+  ctx.globalAlpha = 1;
   for (const {y,letters} of platforms) {
     ctx.font = '24px "Songti SC", SimSun, serif';
     ctx.textAlign = 'center';
     letters.forEach((letter, index) => {
       const x = origin + index * cell;
+      const solid = supports({letters},x+cell/2);
+      const grass = rise(.16+index*.011,.82+index*.008,exploration);
+      if (solid && grass > 0) {
+        ctx.globalAlpha = grass;
+        drawGrass(x,y,index);
+      }
+      ctx.globalAlpha = solid ? 1-grass : 1-sky*.56;
       ctx.fillStyle = letter === '，' ? '#a33221' : '#34281f';
       ctx.fillText(letter,x + cell / 2,y);
       if (letter === '，') {
@@ -426,6 +506,7 @@ function drawPage(time, direction) {
         ctx.fillRect(x + 9,y + 37,9,2);
         ctx.fillRect(x + 11,y + 39,5,2);
       }
+      ctx.globalAlpha = 1;
     });
   }
   ctx.fillStyle = '#9c3b28';
@@ -436,20 +517,34 @@ function drawPage(time, direction) {
   ctx.translate(Math.round(player.x),Math.round(player.y));
   ctx.scale(player.facing,1);
   const stride = direction && player.row >= 0 ? Math.sin(time / 65) * 3 : 0;
+  const armor = rise(.06,.85,exploration);
+  ctx.globalAlpha = 1-armor;
+  if (armor < 1) drawStick(stride);
+  ctx.globalAlpha = armor;
+  ctx.fillStyle = '#a84339';
+  ctx.fillRect(-12,-21,5,16);
+  ctx.fillRect(-14,-10,6,5);
   ctx.fillStyle = '#2b3d42';
   ctx.fillRect(-8,-8,6,8 - stride);
   ctx.fillRect(2,-8,6,8 + Math.min(0,stride));
-  ctx.fillStyle = '#22736c';
+  ctx.fillStyle = '#5b7887';
   ctx.fillRect(-9,-20,17,12);
   ctx.fillRect(-11,-21,6,13);
-  ctx.fillStyle = '#4b3329';
-  ctx.fillRect(-7,-33,15,14);
+  ctx.fillStyle = '#a9c0c9';
+  ctx.fillRect(-6,-34,13,4);
+  ctx.fillRect(-9,-30,18,7);
+  ctx.fillStyle = '#718f9c';
+  ctx.fillRect(-9,-29,4,10);
   ctx.fillStyle = '#d8a879';
   ctx.fillRect(-4,-29,13,9);
   ctx.fillStyle = '#2b2420';
   ctx.fillRect(5,-27,2,3);
   ctx.fillStyle = '#b64a32';
   ctx.fillRect(-10,-21,18,3);
+  ctx.fillStyle = '#c8dae1';
+  ctx.fillRect(-6,-16,11,3);
+  ctx.fillStyle = '#d6a354';
+  ctx.fillRect(-2,-11,4,4);
   ctx.restore();
   ctx.restore();
 }
@@ -465,8 +560,11 @@ function frame(time) {
     - Number(left.some(key => keys.has(key)) || touch.includes('left'));
   while (elapsed >= tick) {
     const previousY = player.y;
+    const previousX = player.x;
     step(player,direction,jumpRequested,tick);
-    if (previousY > pageHeight && player.y === start.y) Object.assign(camera,focus(player));
+    const respawned = previousY > pageHeight && player.y === start.y;
+    recordMovement(previousX,respawned);
+    if (respawned) Object.assign(camera,focus(player));
     follow(camera,player,tick);
     jumpRequested = false;
     elapsed -= tick;
