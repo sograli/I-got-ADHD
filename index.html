@@ -12,12 +12,12 @@ header,.controls,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:cente
 @media(max-width:580px){body{padding:14px 10px}#study{max-height:none}}
 </style>
 <main>
-<header><h1>I got ADHD</h1><div class="actions"><button id="inspect">低头看书</button><button id="restart">重新开始</button></div></header>
+<header><h1>I got ADHD</h1><div class="actions"><button id="inspect">低头看书</button><button id="music" aria-pressed="false">静音</button><button id="restart">重新开始</button></div></header>
 <p>碰到书签会自动翻页。平台间的缺口通往下一行，遇到怪物可以跳过去。</p>
 <canvas id="study" width="640" height="360" aria-label="从桌前看向书房和摊在木桌上的书"></canvas>
 <canvas id="page" width="360" height="250" aria-label="书页平台关卡"></canvas>
 <div class="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
-<nav class="actions" aria-label="翻页"><button id="prevPage">上一页</button><output id="pageNumber" aria-live="polite">第 1 / 20 页</output><button id="nextPage">下一页</button></nav>
+<nav class="actions" aria-label="翻页"><button id="prevPage">上一页</button><output id="pageNumber" aria-live="polite">第 1 / 25 页</output><button id="nextPage">下一页</button></nav>
 <p id="status" role="status">第 1 / 4 行</p>
 </main>
 <script>
@@ -28,26 +28,32 @@ const rows = [
   '书页藏着一条小路一直通向远方，风起。',
   '字里行间的光慢慢亮起照见一枚旧书签。'
 ];
-const pageCount=20;
+const pageCount=25;
 let bookPage=1, turn=1, turnDirection=1;
 const alternatives=[
   rows,
   ['窗前落下一束光，照亮了摊开的书本。','故事沿着纸面走到河岸，水面映出天光。','小人穿过原野找到了河边的石桥，风来。','他把刚拾到的那一枚黄叶夹在书的末尾。'],
   ['云从山的背后起，绕过安静的小村庄。','旅人听见一只鸟在林里，便停步侧耳听。','他循着鸟声找到了山坡上的小屋，天晴。','屋内的一盏小灯照亮了他回家的那条路。'],
   ['雨沿着窗台落下，打湿了早晨的小路。','行人把外衣轻轻披肩上，踩过青石小路。','桥头有一间亮着暖灯的旧书铺子，灯暖。','他推开木门拾起了一本已经褪色的旧书。'],
-  ['桌上的影子拉长，太阳走到了山西面。','旅人沿着一行清楚的字，看见远处群山。','风把山间的故事吹到了他的耳边，声轻。','他坐下来把这一整段故事一笔笔地写完。']
+  ['桌上的影子拉长，太阳走到了山西面。','旅人沿着一行清楚的字，看见远处群山。','风把山间的故事吹到了他的耳边，声轻。','他坐下来把这一整段故事一笔笔地写完。'],
+  ...[["远方的树把影子轻轻投在了石阶上","旅人拾起了一片落在旧井旁边的叶","他把叶片放进了贴身携带的布口袋","一只白鸟从山谷尽头飞向晴朗天空"],["窗外的晚风吹动墙角那一串银风铃","钟摆一下一下地数着剩下来的时间","长长的影子在墙纸上慢慢叠在一起","灯下的旅人默默记住了这一刻光亮"],["渡船离开码头滑进了泛着银光的河","船夫把一盏小灯挂在船头照亮水波","沿岸的小屋逐一亮起橘黄色的窗灯","那个熟悉的屋顶渐渐退到夜色里面"],["旅人循着泥土上的足印走进了丛林","低矮的树枝挂住了旅人身后的披风","天上稠密的云层之间漏下一点月光","路口的石碑刻着一串看不清的名字"],["一阵很轻的回声在空旷的山洞回荡","石上的水珠折射出一小块碧绿光斑","远方传来的声响惊醒了沉睡的群鸟","灰色的羽毛穿过洞口落在他的掌心"],["小舟穿过了长满芦苇的水湾和浅滩","蓝色雾气从露水浸湿的河岸上升起","挂在桅杆边的红布慢慢浸透了晨露","晨光里看得见沿着堤岸绵延的树林"],["沙粒从高耸的砖墙一粒粒落进指间","长满苔藓的台阶伸进了更深的夜里","旅人摸到了石门上一个浅浅的凹痕","一枚铜币刚好贴合那道奇怪的痕迹"],["背后的木门缓缓合上只剩一道细光","屋内的镜面藏着整条长廊的倒影","桌角那块玉石安静地散出淡青光辉","隔着玻璃有些低语若隐若现地传来"],["小城正中央矗立着一座倾斜的钟楼","打着补丁的旗帜被大风卷到了半空","几只灰鸽从悬铃和石梁之间飞出去","冷清的广场上堆满被雨淋湿的信封"],["石壁深处的花纹逐渐裂开了一道缝","金色尘埃沿着石缝飘散在宽广空中","旅人眼见书脊中央透出一片陌生光","最后一个句号碎在了空旷的回声里"],["铁砧余温与薄霜同时从石台上浮起","水流绕过田埂沉进了淹没的老地窖","火星沿着碎瓦一路闪到高耸的屋脊","赤红披风迎着晚风掩住了勇者肩头"],["青石深井倒映着云端上很亮的星河","一把长剑横在生满青苔的泉眼旁边","两排松树静立在无人踏过的雪野上","披风边缘落满了一夜悄悄凝结的霜"],["海风卷着贝壳掠过残破的灯塔窗台","纸船穿过潮水冲开的第二道堤岸线","甲板木纹接连浮现起一圈圈金光来","一盏青色灯火点亮无人守望的港口"],["在高塔的南面有一片很深的杉树林","木头搭起的小桥晃进了雨后的薄雾","泛着红光的落日把远峰染成深紫色","一条长长的绳索垂在岩石边的裂口"],["飞过高墙的乌鸦把阴影投在了地面","铁锁坠下时传来一声短促的清鸣声","城墙东边已然出现了一条发光窄路","旅人拾起划在空中的剑光向前奔去"],["黑影沿着断掉的石梁追进蓝色走廊","散落在地上的残页卷入黄昏的风里","前方那片天光一明一灭照亮了路口","漆黑的双角掠过了一排低低的门楣"],["尖塔旁的小窗像风铃一样震动几下","风声把背后沉重的脚步声夹在当中","铜灯下只剩伸向东边的一串新足印","一道雪白的光从前方的拱桥间升起"],["墨浪顺着石壁涌向了摇晃的木栈道","旅人在高高的踏板上轻巧地跳过去","脚下碎屑落进了深井里看不见尽头","远处竟还有一扇虚掩着的红铜大门"],["无风的夜晚却卷起了一阵黑色纸雨","墙面残留的图案开始慢慢向下流淌","剑尖的反光从碎裂的镜面扫到脚边","旅人循着最后一缕光爬上了小山丘"],["群山尽头升起的一线晨光格外清晰","深渊传来一声叹息随后便沉进寂静","星辰退回了泛着淡金的天空另一边","旅人终于触到了书页尽头的那枚光"]]
 ];
 function wordPlatform(page,row,letters) {
-  const source=Array.from(alternatives[Math.min(page-1,4)][row]).filter(c=>c!=='，');
+  const source=Array.from(alternatives[page-1][row]).filter(c=>c!=='，');
   if(page>5) for(let i=source.length-1;i>0;i--){
     const j=(page*29+row*17+i*11)%(i+1);
     [source[i],source[j]]=[source[j],source[i]];
   }
   let pos=0;
   return letters.map(letter=>{
-    if(page>=15) return '';
-    if(letter==='，') return letter;
+    if(page===15) return '';
+    if(letter==='，') return page>=15?'':letter;
     const i=pos++;
+    if(page>15){
+      const character=source[i]??source[0];
+      const radicals='氵扌亻忄艹宀讠纟犭衤冫辶彳阝廴礻钅灬刂攵';
+      return radicals[(character.charCodeAt(0)+page*7+i*3)%radicals.length];
+    }
     return page>=11&&(i%4===1||(i+page)%7===0)?'':source[i]??'';
   });
 }
@@ -75,6 +81,20 @@ function recordMovement(previousX, respawned) {
 }
 let monsterTime=0;
 let hitNotice=0;
+let bossX=-34,bossY=start.y;
+function moveBoss(dt){
+  if(bookPage<21) return;
+  const limit=111+(bookPage-21)*5;
+  bossX+=Math.max(-limit*dt,Math.min(limit*dt,player.x-bossX));
+  bossY+=Math.max(-130*dt,Math.min(130*dt,player.y-bossY));
+}
+function bossCaught(p){
+  return bookPage>=21&&Math.abs(p.x-bossX)<22&&Math.abs(p.y-bossY)<27;
+}
+function resetBoss(){
+  bossX=-34;
+  bossY=start.y;
+}
 const patrols=[
   {row:0,x:130,range:11,rate:2.1},
   {row:1,x:184,range:16,rate:1.8},
@@ -161,6 +181,7 @@ function enterPage(page,reset=false){
   turn=reset||reduced.matches?1:0;
   pageDistance=0;
   monsterTime=0;
+  resetBoss();
   hitNotice=0;
   Object.assign(player,start);
   Object.assign(camera,focus(player));
@@ -404,7 +425,7 @@ let viewpoint = '';
 function drawRoom(dt) {
   if(!scene) return;
   const base=close?reading:seated;
-  const unfold=Math.min(1,(bookPage-1)/14);
+  const unfold=Math.min(1,(bookPage-1)/(pageCount-1));
   const target={height:base.height+.17*unfold,z:base.z+(close?-.08:.35)*unfold,
     pitch:base.pitch+(close?-.10:.10)*unfold,x:base.x+(close?-.04:.13)*unfold,
     tilt:.69*unfold,zoom:1+(close?.025:.21)*unfold};
@@ -420,7 +441,8 @@ function drawRoom(dt) {
     const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
     const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
     framing.scale=Math.min(1,(screen.width-16)/(maxX-minX),(screen.height-16)/(maxY-minY));
-    framing.x=Math.max(8-minX*framing.scale,Math.min(0,screen.width-8-maxX*framing.scale));
+    const centerX=(screen.width-(minX+maxX)*framing.scale)/2*unfold;
+    framing.x=Math.max(8-minX*framing.scale,Math.min(centerX,screen.width-8-maxX*framing.scale));
     framing.y=Math.max(8-minY*framing.scale,Math.min(0,screen.height-8-maxY*framing.scale));
     roomBackdrop.width=screen.width;
     roomBackdrop.height=screen.height;
@@ -530,6 +552,41 @@ function drawStick(stride) {
   ctx.lineTo(7-stride,-14);
   ctx.stroke();
 }
+function pixels(blocks){
+  for(const [color,x,y,w,h] of blocks){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+}
+function drawDemon(){
+  ctx.save();
+  ctx.translate(Math.round(bossX),Math.round(bossY));
+  pixels([
+    ['#211833',-23,-41,37,38],['#211833',-31,-30,16,25],['#261c3a',-36,-22,14,11],
+    ['#38284f',-19,-36,30,29],['#39294e',8,-26,15,18],['#261b38',15,-24,12,8],
+    ['#4c3261',-12,-46,28,28],['#49305c',-9,-51,22,8],
+    ['#382648',-16,-55,7,14],['#382648',12,-57,7,16],
+    ['#966181',-19,-58,6,10],['#b17892',16,-61,5,12],
+    ['#f0918d',-4,-36,6,3],['#ffd7ae',8,-36,6,3],
+    ['#211833',-15,-8,11,8],['#211833',4,-8,13,8]
+  ]);
+  ctx.restore();
+}
+function drawHero(stride){
+  pixels([
+    ['#2a1d23',-18,-23,17,14],['#50202f',-20,-19,19,9],['#ab2435',-18,-20,15,9],
+    ['#db4148',-15,-21,14,5],['#8f2538',-19,-12,10,4],
+    ['#29222a',-8,-23,17,17],['#224675',-5,-21,13,12],['#3766a2',-3,-18,10,8],
+    ['#e4ad4a',-4,-11,10,2],['#563a30',-5,-13,13,3],['#e6b354',3,-13,4,3],
+    ['#432b26',-8,-37,19,15],['#603829',-8,-35,18,9],['#9a5938',-6,-37,13,5],
+    ['#b16c45',-3,-35,11,3],['#5f392d',-9,-30,8,7],
+    ['#e5a66c',0,-30,10,9],['#ffdaad',3,-29,7,7],['#402b2c',6,-28,2,4],
+    ['#a6293a',-4,-23,14,4],['#d94348',0,-22,10,2],
+    ['#4b4b59',-8,-22,7,8],['#aeb2bc',-7,-21,6,6],['#e6e3df',-6,-20,4,3],
+    ['#442d29',-7,-8,6,8-stride],['#754733',-8,-4-stride,7,4],
+    ['#4d3028',2,-8,6,8+Math.min(0,stride)],['#845438',3,-4+Math.min(0,stride),7,4],
+    ['#b9bec4',-7,-8,5,3],['#b9bec4',2,-8,5,3],
+    ['#32272f',7,-16,18,6],['#b2b9c4',11,-15,13,4],['#f3efdf',12,-15,12,2],
+    ['#e2ac46',9,-17,3,8],['#576ea0',9,-14,3,2]
+  ]);
+}
 function drawPage(time, direction) {
   ctx.fillStyle = '#f3dfb8';
   ctx.fillRect(0,0,viewWidth,viewHeight);
@@ -566,7 +623,11 @@ function drawPage(time, direction) {
       const x = origin + index * cell;
       const solid = supports({letters},x+cell/2);
       ctx.globalAlpha = solid ? 1 : 1-sky*.56;
-      ctx.fillStyle = letter === '，' ? '#a33221' : '#34281f';
+      ctx.fillStyle = bookPage>15?'#365c7e':letter==='，'?'#a33221':'#34281f';
+      if(bookPage>15&&solid){
+        ctx.fillRect(x,y,cell,2);
+        ctx.fillStyle=(index+row)%2?'#54436d':'#294761';
+      }
       ctx.fillText(glyphs[row][index],x+cell/2,y);
       if(bookPage>=11&&solid&&!glyphs[row][index]){
         ctx.globalAlpha=bookPage>=15?.88:.51;
@@ -593,6 +654,7 @@ function drawPage(time, direction) {
   ctx.fillRect(finish - 7, 339, 14, 20);
   ctx.fillStyle = '#f3dfb8';
   ctx.fillRect(finish - 2, 355, 4, 4);
+  if(bookPage>=21) drawDemon();
   for(const {x,y} of activeMonsters()) {
     const hop=Math.round(Math.abs(Math.sin(monsterTime*5+x))*3);
     const left=Math.round(x)-11, top=y-15-hop;
@@ -616,7 +678,8 @@ function drawPage(time, direction) {
   const armor = rise(.04,1,progress);
   ctx.globalAlpha = 1-armor;
   if (armor < 1) drawStick(stride);
-  ctx.globalAlpha = armor;
+  const hero = rise(16,20,bookPage+Math.min(1,pageDistance/awakeningDistance));
+  ctx.globalAlpha = armor*(1-hero);
   ctx.fillStyle = '#a84339';
   ctx.fillRect(-12,-21,5,16);
   ctx.fillRect(-14,-10,6,5);
@@ -641,6 +704,8 @@ function drawPage(time, direction) {
   ctx.fillRect(-6,-16,11,3);
   ctx.fillStyle = '#d6a354';
   ctx.fillRect(-2,-11,4,4);
+  ctx.globalAlpha = hero;
+  if(hero>0) drawHero(stride);
   ctx.restore();
   ctx.restore();
   if(turn<1){
@@ -652,6 +717,62 @@ function drawPage(time, direction) {
     shade.addColorStop(1,turnDirection>0?'#9b704d':'#f5dfbb');
     ctx.fillStyle=shade;
     ctx.fillRect(x,0,width,viewHeight);
+  }
+}
+const musicToggle=document.getElementById('music');
+let audio=null, volume=null, muted=false, nextBeat=0, beatIndex=0, lastGain=-1;
+const melody=[62,65,69,72,69,65,64,67,60,64,67,71,69,67,65,64];
+const bass=[38,38,41,41,36,36,43,43];
+function musicLevel(page){
+  if(page<=10) return 0;
+  return .012+.128*Math.min(1,(page-11)/14);
+}
+function unlockMusic(){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio) return;
+  if(!audio){
+    audio=new Audio();
+    volume=audio.createGain();
+    volume.gain.value=0;
+    volume.connect(audio.destination);
+  }
+  if(audio.state==='suspended') audio.resume().catch(()=>{});
+}
+window.addEventListener('pointerdown',unlockMusic,{passive:true});
+window.addEventListener('keydown',unlockMusic);
+musicToggle.addEventListener('click',()=>{
+  muted=!muted;
+  musicToggle.setAttribute('aria-pressed',String(muted));
+  musicToggle.textContent=muted?'取消静音':'静音';
+  unlockMusic();
+});
+function note(midi,at,duration,loudness,type){
+  const voice=audio.createOscillator(), envelope=audio.createGain();
+  voice.type=type;
+  voice.frequency.value=440*Math.pow(2,(midi-69)/12);
+  envelope.gain.setValueAtTime(0,at);
+  envelope.gain.linearRampToValueAtTime(loudness,at+.035);
+  envelope.gain.exponentialRampToValueAtTime(.001,at+duration);
+  voice.connect(envelope);
+  envelope.connect(volume);
+  voice.start(at);
+  voice.stop(at+duration+.01);
+}
+function updateMusic(){
+  if(!audio||audio.state!=='running') return;
+  const now=audio.currentTime;
+  const loudness=muted||document.hidden?0:musicLevel(bookPage);
+  if(loudness!==lastGain){
+    volume.gain.setTargetAtTime(loudness,now,loudness===0?.025:.8);
+    lastGain=loudness;
+  }
+  if(loudness===0){nextBeat=0;return;}
+  if(nextBeat<now) nextBeat=now+.025;
+  while(nextBeat<now+.17){
+    note(melody[beatIndex%melody.length],nextBeat,.52,.58,'triangle');
+    if(beatIndex%2===0) note(bass[Math.floor(beatIndex/2)%bass.length],nextBeat,.86,.36,'sine');
+    beatIndex++;
+    nextBeat+=.31;
   }
 }
 const tick = 1 / 120;
@@ -671,23 +792,28 @@ function frame(time) {
       monsterTime+=tick;
       hitNotice=Math.max(0,hitNotice-tick);
       step(player,direction,jumpRequested,tick);
+      moveBoss(tick);
     }
     turn=Math.min(1,turn+tick/.65);
-    const hit=hitsMonster(player);
+    const caught=!player.won&&bossCaught(player);
+    const hit=!player.won&&(hitsMonster(player)||caught);
     const respawned = previousY > pageHeight && player.y === start.y;
     recordMovement(previousX,respawned);
     if(hit){
       Object.assign(player,start);
-      hitNotice=1.6;
+      hitNotice=caught?2.2:1.6;
+      resetBoss();
     }
     if (hit||respawned) Object.assign(camera,focus(player));
+    if (respawned) resetBoss();
     if(player.won&&bookPage<pageCount) enterPage(bookPage+1);
     follow(camera,player,tick);
     jumpRequested = false;
     elapsed -= tick;
   }
-  const message = player.won ? '读到最后一页了。' : hitNotice>0?'碰到怪物，已回到这页开头。':player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
+  const message = player.won ? '读到最后一页了。' : hitNotice>0?(bookPage>=21?'回到这页开头，继续向书签跑！':'碰到怪物，已回到这页开头。'):player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
   if (message !== status.textContent) status.textContent = message;
+  updateMusic();
   drawPage(time,direction);
   drawRoom(Math.min(0.05, frameDelta));
   requestAnimationFrame(frame);
