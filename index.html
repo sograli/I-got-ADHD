@@ -112,11 +112,11 @@ screen.addEventListener('click', event => {
   if (corners.length && y>=corners[0][1] && y<=corners[3][1] &&
       x>=Math.min(corners[0][0],corners[3][0]) && x<=Math.max(corners[1][0],corners[2][0])) changeView();
 });
-const paper = {left:.02,right:.91,near:2.11,far:3.12,height:.817};
+const paper = {left:.02,right:.91,near:2.11,far:3.12,height:.842};
 const wood = ['#a16c4b','#70412e','#4e2c28'];
 const covers = [['#b77b51','#815140','#543933'],['#718577','#4d665c','#33483f'],['#9c5650','#713c41','#4d2c33'],['#7f83a4','#555b7c','#353953']];
 const meshes = [];
-function quad(color, points) { meshes.push({color,points}); }
+function quad(color, points) { meshes.push({color,points,layer}); }
 function box(x,y,z,w,h,d,colors) {
   const r=x+w,t=y+h,b=z+d;
   quad(colors[0],[[x,t,z],[r,t,z],[r,t,b],[x,t,b]]);
@@ -124,41 +124,106 @@ function box(x,y,z,w,h,d,colors) {
   quad(colors[2],[[x,y,z],[x,t,z],[x,t,b],[x,y,b]]);
   quad(colors[2],[[r,y,z],[r,t,z],[r,t,b],[r,y,b]]);
 }
-quad('#375053',[[-8,0,6],[8,0,6],[8,6,6],[-8,6,6]]);
-for(let x=-6;x<6;x+=.55) {
-  quad(Math.round(x/.55)%2 ? '#473836':'#51403a',[[x,0,1.97],[x+.53,0,1.97],[x+.53,0,6],[x,0,6]]);
+
+const trim = ['#b48055','#875b40','#68432f'];
+const shadowWood = ['#6e4636','#56352e','#39282a'];
+const brass = ['#ce9d5a','#9e6d40','#6a4931'];
+const leather = ['#864d43','#66352f','#462426'];
+const paperEdge = ['#e9d6a7','#ceb989','#ac9269'];
+// Large surfaces draw before inset trim and furniture details.
+let layer = 0;
+function strip(x,z,wide,depth,height,color) {
+  quad(color,[[x,height,z],[x+wide,height,z],[x+wide,height,z+depth],[x,height,z+depth]]);
 }
-box(-8,0,5.89,16,.17,.1,wood);
-box(-1.05,1.25,5.92,1.9,1.7,.04,['#755740','#493831','#473632']);
-box(-.98,1.32,5.87,1.76,1.56,.05,['#849fa0','#50747f','#42616a']);
-box(-.14,1.32,5.83,.08,1.56,.08,wood);
-box(-.98,2.08,5.83,1.76,.08,.08,wood);
-box(-1.11,1.23,5.77,2,.09,.15,wood);
-box(-3.42,0,5.2,1.36,2.88,.44,wood);
-for(let level=0;level<5;level++) {
-  const y=.2+level*.52;
-  box(-3.4,y,5.12,1.35,.07,.56,wood);
-  for(let i=0;i<9;i++) box(-3.32+i*.13,y+.07,5.19,.113,.25+(i*17%19)/100,.25,covers[(i+level)%4]);
+function shade() {
+  const foot=[1.21,3.10];
+  const rings=[[.172,.117,1.255],[.15,.101,1.28],[.089,.064,1.421]];
+  const points=rings.map(([rx,rz,y])=>Array.from({length:8},(_,i)=>{
+    const a=(i+.5)*Math.PI/4;
+    return [foot[0]+Math.cos(a)*rx,y,foot[1]+Math.sin(a)*rz];
+  }));
+  const amber=['#dfbc78','#f3d497','#e4bb79','#b98653','#9a6847','#ad7a50','#cc9d61','#ebca88'];
+  for(let ring=0;ring<points.length-1;ring++) {
+    for(let i=0;i<8;i++) {
+      const j=(i+1)%8;
+      quad(amber[i],[points[ring][i],points[ring][j],points[ring+1][j],points[ring+1][i]]);
+    }
+  }
+  box(1.19,1.42,3.079,.04,.028,.042,brass);
 }
-for(const x of [-1.47,1.28]) for(const z of [1.99,3.26]) box(x,0,z,.12,.74,.12,wood);
+quad('#3c5353',[[-8,0,6],[8,0,6],[8,6,6],[-8,6,6]]);
+quad('#344748',[[-3.8,0,2.02],[-3.8,0,6],[-3.8,6,6],[-3.8,6,2.02]]);
+for(let x=-6;x<6;x+=.38) strip(x,1.97,.364,4.03,0,Math.round(x/.38)%2?'#4b3d39':'#54443b');
+layer=1;
+box(-3.8,0,5.88,11.8,.75,.12,shadowWood);
+box(-3.8,.74,5.81,11.8,.075,.18,trim);
+box(-3.8,0,5.79,11.8,.10,.20,trim);
+for(let x=-3.65;x<7.7;x+=.56) box(x,.11,5.78,.027,.62,.035,trim);
+box(-1.16,1.25,5.86,2.08,1.78,.12,shadowWood);
+box(-1.065,1.34,5.82,1.89,1.58,.06,['#93aab0','#577f8b','#4c7986']);
+box(-1.06,1.34,5.795,1.88,.43,.02,['#819894','#64817c','#5e7773']);
+box(-.15,1.32,5.75,.08,1.62,.105,trim);
+box(-1.07,2.11,5.75,1.90,.08,.105,trim);
+box(-1.23,1.22,5.66,2.22,.095,.23,trim);
+box(-1.28,3.05,5.70,2.32,.06,.13,brass);
+for(const x of [-1.17,-.99,.81,.98]) box(x,1.48,5.64,.10,1.60,.09,['#ba8872','#9d665c','#744750']);
+box(-3.27,.03,5.48,1.40,2.75,.10,shadowWood);
+box(-3.31,.03,5.05,.075,2.75,.47,wood);
+box(-1.94,.03,5.05,.075,2.75,.47,wood);
+box(-3.34,2.76,5.02,1.53,.10,.56,trim);
+for(let level=0;level<5;level++){
+  const y=.18+level*.52;
+  box(-3.27,y,5.045,1.37,.069,.48,wood);
+  box(-3.29,y+.003,5.018,1.41,.039,.038,trim);
+  for(let i=0;i<9;i++){
+    if((i+level*2)%11===7) continue;
+    const x=-3.19+i*.128,z=5.102+(i%3)*.018,h=.23+(i*17%20)/100;
+    box(x,y+.07,z,.102,h,.24,covers[(i+level)%4]);
+    if((i+level)%2===0) box(x+.012,y+.123,z-.003,.077,.025,.003,brass);
+  }
+}
+layer=2;
+strip(-1.63,2.08,3.37,1.57,.004,'#3b312d');
+for(const x of [-1.48,1.29]) for(const z of [2.05,3.27]){
+  box(x,0,z,.13,.72,.13,shadowWood);
+  box(x-.012,.012,z-.01,.155,.072,.15,wood);
+}
+box(-1.51,.56,2.018,2.96,.15,.075,wood);
+box(-1.44,.565,2.008,.64,.116,.026,shadowWood);
+box(.75,.565,2.008,.64,.116,.026,shadowWood);
+for(const x of [-1.13,1.045]) box(x,.61,1.974,.10,.023,.035,brass);
 box(-1.58,.70,1.97,3.16,.10,1.54,wood);
-for(let i=0;i<8;i++) {
-  const z=1.99+i*.19;
-  quad(i%2?'#946143':'#9c6949',[[-1.56,.801,z],[1.56,.801,z],[1.56,.801,z+.177],[-1.56,.801,z+.177]]);
+layer=3;
+for(let i=0;i<7;i++){
+  const z=1.99+i*.215;
+  strip(-1.56,z,3.12,.205,.801,i%2?'#986449':'#a36e4e');
+  for(let j=0;j<4;j++) strip(-1.5+(j*37+i*19)%66/24,z+.035+j*.043,.14+(j*7+i*3)%11/33,.006,.802,i%2?'#895b45':'#92634a');
 }
-box(-.96,.802,2.08,1.91,.009,1.07,['#79443d','#542d29','#542d29']);
-box(-.90,.811,2.11,1.81,.006,1.01,['#decca3','#c2a879','#a38965']);
-for(let i=0;i<8;i++) {
-  const z=2.37+i*.071;
-  const end=i===7?-.38:-.14;
-  quad('#ae9777',[[-.77,.818,z],[end,.818,z],[end,.818,z+.008],[-.77,.818,z+.008]]);
+strip(-1.053,2.05,2.10,1.16,.803,'#77503e');
+strip(-1.02,2.06,2.04,1.13,.804,'#59423b');
+layer=4;
+box(-.958,.805,2.08,1.913,.011,1.07,leather);
+box(-.908,.816,2.11,1.818,.022,1.01,paperEdge);
+for(const [x,width] of [[-.908,.888],[.02,.89]]){
+  quad('#bda679',[[x,.823,2.109],[x+width,.823,2.109],[x+width,.826,2.109],[x,.826,2.109]]);
+  quad('#dccb9f',[[x,.83,2.108],[x+width,.83,2.108],[x+width,.833,2.108],[x,.833,2.108]]);
 }
-box(-.013,.818,2.11,.031,.004,1.01,['#b49a73','#9e835e','#8d7554']);
-box(1.085,.805,3.08,.28,.045,.22,wood);
-box(1.21,.849,3.15,.035,.38,.035,wood);
-box(1.07,1.22,3.05,.31,.16,.19,['#e8c987','#dcae69','#a16c45']);
-box(-1.49,.803,3.02,.38,.04,.28,covers[1]);
-box(-1.44,.843,3.05,.33,.046,.23,covers[0]);
+strip(-.905,2.11,.885,1.01,.839,'#e9d6ac');
+strip(-.10,2.11,.08,1.01,.84,'#cfb68d');
+strip(-.022,2.11,.043,1.01,.841,'#9d805c');
+strip(-.73,2.25,.36,.026,.841,'#93734f');
+for(let i=0;i<8;i++) strip(-.76,2.40+i*.076,i===7?.42:.62,.009,.841,'#ab906b');
+strip(-.68,2.055,.052,.08,.815,'#a33e3b');
+box(1.06,.803,2.99,.30,.031,.24,shadowWood);
+box(1.09,.834,3.02,.24,.028,.18,brass);
+box(1.19,.862,3.082,.04,.405,.04,brass);
+box(1.17,.898,3.072,.079,.052,.06,brass);
+shade();
+for(let i=0;i<3;i++){
+  const x=-1.47+i*.023,y=.802+i*.068,z=3.06+i*.015;
+  box(x,y,z,.37-i*.03,.066,.28-i*.03,covers[i]);
+  box(x+.01,y+.012,z-.002,.34-i*.03,.039,.004,paperEdge);
+}
 function project(x,y,z) {
   const up=y-eye.height, ahead=z-eye.z;
   const sine=Math.sin(eye.pitch), cosine=Math.cos(eye.pitch);
@@ -166,17 +231,26 @@ function project(x,y,z) {
   const focal=screen.height*(screen.width<400?.77:1.01);
   return [screen.width/2+(x-eye.x)*focal/depth,screen.height*.43-(up*cosine+ahead*sine)*focal/depth,depth];
 }
+let projectedFaces = [];
+let viewpoint = '';
 function drawRoom(dt) {
   if(!scene) return;
   const target=close?reading:seated;
-  for(const key of ['height','z','pitch','x']) eye[key]+=(target[key]-eye[key])*(reduced.matches?1:1-Math.exp(-8*dt));
+  for(const key of ['height','z','pitch','x']) {
+    const delta=target[key]-eye[key];
+    eye[key]=Math.abs(delta)<.0001||reduced.matches?target[key]:eye[key]+delta*(1-Math.exp(-8*dt));
+  }
   scene.fillStyle='#293b42';
   scene.fillRect(0,0,screen.width,screen.height);
-  const faces=meshes.map(({color,points})=>{
+  const key = [screen.width,screen.height,...Object.values(eye)].join(',');
+  if (key !== viewpoint) {
+    viewpoint = key;
+    projectedFaces=meshes.map(({color,points,layer})=>{
     const pixels=points.map(point=>project(...point));
-    return {color,pixels,depth:pixels.reduce((sum,p)=>sum+p[2],0)/4};
-  }).filter(face=>face.pixels.every(p=>p[2]>.04)).sort((a,b)=>b.depth-a.depth);
-  for(const {color,pixels} of faces) {
+    return {color,pixels,layer,depth:pixels.reduce((sum,p)=>sum+p[2],0)/4};
+  }).filter(face=>face.pixels.every(p=>p[2]>.04)).sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
+  }
+  for(const {color,pixels} of projectedFaces) {
     scene.fillStyle=color;
     scene.beginPath();
     pixels.forEach(([x,y],i)=>i?scene.lineTo(Math.round(x),Math.round(y)):scene.moveTo(Math.round(x),Math.round(y)));
