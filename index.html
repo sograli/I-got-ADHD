@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I got ADHD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 38%,#354244,#172227 70%);color:#f9ecd5;font-family:system-ui,sans-serif;padding:24px 16px 32px}
+main{max-width:960px;margin:auto}
+header,.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font:700 clamp(30px,6vw,58px)/1.1 Georgia,serif}
+p{color:#ddd3bd;line-height:1.6}
+.scene{perspective:1400px;margin:24px 5px 34px}
+.book{position:relative;display:grid;grid-template-columns:1fr 2fr;transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-5deg);border-radius:8px;background:#e6d1a8;color:#35251d;box-shadow:0 26px 28px #10181bcc}
+.book::before,.book::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none}
+.book::before{background:#673828;transform:translateZ(-18px) scale(1.025);box-shadow:0 5px 0 #38201b}
+.book::after{top:auto;height:16px;background:repeating-linear-gradient(#cdb28a 0 2px,#a88860 3px 4px);transform-origin:bottom;transform:rotateX(90deg)}
+.leaf{padding:clamp(12px,4vw,48px);background:linear-gradient(95deg,#efe0be,#e8d2aa 66%,#b89b71);border-radius:8px 0 0 8px}
+.leaf h2{font:700 clamp(16px,3vw,33px)/1.35 serif;margin:18% 0 12px}
+.leaf p{color:#543a2a;font-size:clamp(11px,1.6vw,15px)}
+small{color:#653e30}
+canvas{width:100%;height:auto;display:block;background:linear-gradient(90deg,#d6bc91,#fff3d7 13%,#f2dfb8);border-radius:0 8px 8px 0}
+button{font:inherit;color:inherit;background:#29393e;border:1px solid #a09179;border-radius:8px;padding:9px 15px;min-height:44px;cursor:pointer;touch-action:none}
+button:active{background:#435454}
+button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}
+#status{min-height:1.6em}
+@media(max-width:600px){body{padding:16px 12px}.book{grid-template-columns:1fr}.leaf{display:none}canvas{border-radius:8px}.scene{margin-top:14px}}
+</style>
+<main>
+<header><h1>I got ADHD</h1><button id="restart">重新开始</button></header>
+<p>沿着文字走。走进彩色逗号会掉到下一行，跳起来可以跨过它。</p>
+<div class="scene"><div class="book">
+<aside class="leaf"><small>第一章</small><h2>掉进字里行间</h2><p>走到最后一行右端的书签。</p></aside>
+<canvas id="page" width="576" height="450" aria-label="书页关卡，文字是平台，逗号是缺口。"></canvas>
+</div></div>
+<div class="controls">
+<div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div>
+<span>键盘 ← → 移动 · 空格跳跃</span>
+</div>
+<p id="status" role="status">第 1 / 4 行</p>
+</main>
+<script>
+'use strict';
+const rows = [
+  '纸上吹来一阵风，吹开了沉睡的墨迹。',
+  '旅人沿着字迹走到尽头，听见书脊低语。',
+  '书页藏着一条小路一直通向远方，风起。',
+  '字里行间的光慢慢亮起照见一枚旧书签。'
+];
+const origin = 35;
+const cell = 27;
+const platforms = rows.map((text, index) => ({
+  y: 112 + index * 87,
+  letters: Array.from(text)
+}));
+const start = {x: origin + cell / 2, y: platforms[0].y, vy: 0, row: 0, facing: 1, won: false};
+const player = {...start};
+const finish = origin + (platforms.at(-1).letters.length - 1.5) * cell;
+function supports(platform, x) {
+  const letter = platform.letters[Math.floor((x - origin) / cell)];
+  return Boolean(letter && letter !== '，');
+}
+function step(p, direction, jump, dt) {
+  if (p.won) return;
+  const previousY = p.y;
+  if (jump && p.row >= 0) {
+    p.vy = -332;
+    p.row = -1;
+  }
+  if (direction) p.facing = direction;
+  p.x = Math.max(14, Math.min(562, p.x + direction * 148 * dt));
+  if (p.row >= 0 && supports(platforms[p.row], p.x)) {
+    p.won = p.row === platforms.length - 1 && p.x >= finish;
+    return;
+  }
+  p.row = -1;
+  p.vy += 920 * dt;
+  p.y += p.vy * dt;
+  if (p.vy >= 0) {
+    const row = platforms.findIndex(platform =>
+      previousY <= platform.y && p.y >= platform.y && supports(platform, p.x));
+    if (row >= 0) {
+      p.y = platforms[row].y;
+      p.row = row;
+      p.vy = 0;
+    }
+  }
+  if (p.y > 482) Object.assign(p, start);
+}
+// Browser controls and rendering.
+const canvas = document.getElementById('page');
+const ctx = canvas.getContext('2d');
+const status = document.getElementById('status');
+const keys = new Set();
+const pointers = new Map();
+let jumpRequested = false;
+const left = ['ArrowLeft','KeyA'];
+const right = ['ArrowRight','KeyD'];
+const jumps = ['Space','ArrowUp','KeyW'];
+window.addEventListener('keydown', event => {
+  const code = event.code;
+  if (![...left,...right,...jumps].includes(code) || event.target.closest?.('button')) return;
+  event.preventDefault();
+  keys.add(code);
+  if (jumps.includes(code) && !event.repeat) jumpRequested = true;
+});
+window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('blur', () => { keys.clear(); pointers.clear(); jumpRequested = false; });
+for (const button of document.querySelectorAll('[data-move]')) {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, button.dataset.move);
+  });
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(name, event => pointers.delete(event.pointerId));
+  }
+}
+document.getElementById('jump').addEventListener('click', () => { jumpRequested = true; });
+document.getElementById('restart').addEventListener('click', event => {
+  Object.assign(player,start);
+  jumpRequested = false;
+  event.currentTarget.blur();
+});
+function draw(time, direction) {
+  ctx.clearRect(0,0,576,450);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#614634';
+  ctx.font = '16px serif';
+  ctx.fillText('第一章 · 掉进字里行间', origin, 28);
+  for (const {y,letters} of platforms) {
+    ctx.font = '24px "Songti SC", SimSun, serif';
+    ctx.textAlign = 'center';
+    letters.forEach((letter, index) => {
+      const x = origin + index * cell;
+      ctx.fillStyle = letter === '，' ? '#a33221' : '#34281f';
+      ctx.fillText(letter,x + cell / 2,y);
+      if (letter === '，') {
+        ctx.fillRect(x + 12,y + 32,3,8);
+        ctx.fillRect(x + 9,y + 37,9,2);
+        ctx.fillRect(x + 11,y + 39,5,2);
+      }
+    });
+  }
+  ctx.fillStyle = '#9c3b28';
+  ctx.fillRect(finish - 7, 339, 14, 20);
+  ctx.clearRect(finish - 2, 355, 4, 4);
+  ctx.save();
+  ctx.translate(Math.round(player.x),Math.round(player.y));
+  ctx.scale(player.facing,1);
+  const stride = direction && player.row >= 0 ? Math.sin(time / 65) * 3 : 0;
+  ctx.fillStyle = '#2b3d42';
+  ctx.fillRect(-8,-8,6,8 - stride);
+  ctx.fillRect(2,-8,6,8 + Math.min(0,stride));
+  ctx.fillStyle = '#22736c';
+  ctx.fillRect(-9,-20,17,12);
+  ctx.fillRect(-11,-21,6,13);
+  ctx.fillStyle = '#4b3329';
+  ctx.fillRect(-7,-33,15,14);
+  ctx.fillStyle = '#d8a879';
+  ctx.fillRect(-4,-29,13,9);
+  ctx.fillStyle = '#2b2420';
+  ctx.fillRect(5,-27,2,3);
+  ctx.fillStyle = '#b64a32';
+  ctx.fillRect(-10,-21,18,3);
+  ctx.restore();
+}
+const tick = 1 / 120;
+let last;
+let elapsed = 0;
+function frame(time) {
+  if (last !== undefined) elapsed += Math.min(0.05,(time - last) / 1000);
+  last = time;
+  const touch = [...pointers.values()];
+  const direction = Number(right.some(key => keys.has(key)) || touch.includes('right'))
+    - Number(left.some(key => keys.has(key)) || touch.includes('left'));
+  while (elapsed >= tick) {
+    step(player,direction,jumpRequested,tick);
+    jumpRequested = false;
+    elapsed -= tick;
+  }
+  const message = player.won ? '找到书签了！' : player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
+  if (message !== status.textContent) status.textContent = message;
+  draw(time,direction);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
