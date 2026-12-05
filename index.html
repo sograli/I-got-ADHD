@@ -1,46 +1,22 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>I got ADHD</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 38%,#354244,#172227 70%);color:#f9ecd5;font-family:system-ui,sans-serif;padding:24px 16px 32px}
-main{max-width:960px;margin:auto}
-header,.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{margin:0;font:700 clamp(30px,6vw,58px)/1.1 Georgia,serif}
-p{color:#ddd3bd;line-height:1.6}
-.scene{position:relative;isolation:isolate;display:grid;place-items:center;perspective:1200px;min-height:430px;margin:24px 0 22px;overflow:hidden;border:4px solid #54392e;background:#22282e}
-#study{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;border-radius:0}
-.scene::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #16151bb0;z-index:0}
-.scene .book{width:min(62%,540px);grid-template-columns:2fr 5fr;z-index:1;transform:rotateX(13deg) rotateZ(-5deg);margin:19px 0 0 4%}
-@media(max-width:600px){.scene .book{width:80%;max-width:400px;grid-template-columns:1fr;margin-left:4%}.scene{min-height:320px}}
-.book{position:relative;display:grid;grid-template-columns:1fr 2fr;transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-5deg);border-radius:8px;background:#e6d1a8;color:#35251d;box-shadow:0 26px 28px #10181bcc}
-.book::before,.book::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none}
-.book::before{background:#673828;transform:translateZ(-18px) scale(1.025);box-shadow:0 5px 0 #38201b}
-.book::after{top:auto;height:16px;background:repeating-linear-gradient(#cdb28a 0 2px,#a88860 3px 4px);transform-origin:bottom;transform:rotateX(90deg)}
-.leaf{padding:clamp(12px,4vw,48px);background:linear-gradient(95deg,#efe0be,#e8d2aa 66%,#b89b71);border-radius:8px 0 0 8px}
-.leaf h2{font:700 clamp(16px,3vw,33px)/1.35 serif;margin:18% 0 12px}
-.leaf p{color:#543a2a;font-size:clamp(11px,1.6vw,15px)}
-small{color:#653e30}
-canvas{width:100%;height:auto;display:block;background:linear-gradient(90deg,#d6bc91,#fff3d7 13%,#f2dfb8);border-radius:0 8px 8px 0}
-button{font:inherit;color:inherit;background:#29393e;border:1px solid #a09179;border-radius:8px;padding:9px 15px;min-height:44px;cursor:pointer;touch-action:none}
-button:active{background:#435454}
-button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}
-#status{min-height:1.6em}
-@media(max-width:600px){body{padding:16px 12px}.book{grid-template-columns:1fr}.leaf{display:none}canvas{border-radius:8px}.scene{margin-top:14px}}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#1c2528;color:#f7e8ce;padding:24px 16px;font-family:system-ui,sans-serif}main{max-width:1080px;margin:auto}
+header,.controls,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}h1{margin:0;font:700 clamp(28px,5vw,48px)/1 Georgia,serif}p{color:#ddd0b9;line-height:1.5}
+#study{display:block;width:100%;height:auto;max-height:68svh;object-fit:fill;image-rendering:pixelated;background:#34464a;border:3px solid #735444;cursor:pointer}
+#page{display:none}#page.fallback{display:block;width:min(100%,640px);margin:auto}
+.controls{margin-top:14px}button{font:inherit;color:inherit;background:#334347;border:1px solid #b49778;padding:8px 13px;border-radius:4px;min-height:44px;cursor:pointer}button:active{background:#516263}button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}[data-move]{touch-action:none}[hidden]{display:none!important}
+@media(max-width:580px){body{padding:14px 10px}#study{max-height:none}}
 </style>
 <main>
-<header><h1>I got ADHD</h1><button id="restart">重新开始</button></header>
-<p>沿着文字走。走进彩色逗号会掉到下一行，跳起来可以跨过它。</p>
-<div class="scene"><canvas id="study" width="320" height="210" aria-hidden="true"></canvas><div class="book">
-<aside class="leaf"><small>第一章</small><h2>掉进字里行间</h2><p>走到最后一行右端的书签。</p></aside>
-<canvas id="page" width="360" height="250" aria-label="书页关卡，文字是平台，逗号是缺口。"></canvas>
-</div></div>
-<div class="controls">
-<div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div>
-<span>键盘 ← → 移动 · 空格跳跃</span>
-</div>
+<header><h1>I got ADHD</h1><div class="actions"><button id="inspect">低头看书</button><button id="restart">重新开始</button></div></header>
+<p>走进逗号会掉到下一行。到最后一行找书签。</p>
+<canvas id="study" width="640" height="360" aria-label="从桌前看向书房和摊在木桌上的书"></canvas>
+<canvas id="page" width="360" height="250" aria-label="书页平台关卡"></canvas>
+<div class="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
 <p id="status" role="status">第 1 / 4 行</p>
 </main>
 <script>
@@ -110,69 +86,127 @@ function follow(camera, player, dt) {
   camera.y += (target.y - camera.y) * blend;
 }
 
-// Browser controls and rendering.
 const canvas = document.getElementById('page');
 const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
 
-function drawStudy() {
-  const room = document.getElementById('study').getContext('2d');
-  const project = (x, y, z) => [112 + x - y * .55, 108 + x * .12 + y * .29 - z];
-  function face(color, corners) {
-    room.fillStyle = color;
-    room.beginPath();
-    corners.forEach((corner, index) => {
-      const [x, y] = project(...corner);
-      if (index === 0) room.moveTo(Math.round(x), Math.round(y));
-      else room.lineTo(Math.round(x), Math.round(y));
-    });
-    room.closePath();
-    room.fill();
-  }
-  function box(x, y, z, width, depth, height, colors) {
-    const right = x + width, front = y + depth, top = z + height;
-    face(colors[0], [[x,y,top],[right,y,top],[right,front,top],[x,front,top]]);
-    face(colors[1], [[right,y,top],[right,front,top],[right,front,z],[right,y,z]]);
-    face(colors[2], [[x,front,top],[right,front,top],[right,front,z],[x,front,z]]);
-  }
-  const walnut = ['#a06642','#533732','#754b38'];
-  const books = [
-    ['#d79b54','#835136','#ab6b3c'], ['#79a391','#385752','#527b6b'],
-    ['#c97b6b','#673a41','#995951'], ['#a4a5be','#52566c','#717b95']
-  ];
-  room.fillStyle = '#22282e';
-  room.fillRect(0,0,320,210);
-  for (let y = 0; y < 212; y += 24) {
-    for (let x = 0; x < 225; x += 28) {
-      const shade = ['#755043','#69473d','#805844'][(x / 28 + 2 * y / 24) % 3];
-      face(shade, [[x,y,0],[x+27,y,0],[x+27,y+23,0],[x,y+23,0]]);
-    }
-  }
-  box(0,-8,0,225,8,110,['#4b5660','#2e363e','#3e4c52']);
-  box(-6,0,0,6,212,110,['#50565d','#303b40','#3e4c52']);
-  box(0,0,0,225,3,5,walnut);
-  box(83,0,46,55,4,50,walnut);
-  box(87,4,50,47,1,42,['#d1ae77','#6e848b','#788e98']);
-  box(109,5,51,3,1,41,walnut);
-  box(87,5,69,47,1,3,walnut);
-  box(12,4,0,52,14,91,walnut);
-  for (const z of [10,36,62]) {
-    box(15,17,z,46,1,23,['#503934','#503934','#503934']);
-    for (let i = 0; i < 6; i++) box(17+i*7,15,z+2,5,7,13+(i*7)%8,books[i%books.length]);
-    box(12,3,z,52,22,3,walnut);
-  }
-  box(12,3,87,52,22,4,walnut);
-  for (const x of [50,177]) for (const y of [63,149]) box(x,y,0,7,7,42,walnut);
-  box(44,55,42,145,107,8,walnut);
-  box(46,57,50,140,102,2,['#a9764e','#684536','#81563f']);
-  box(58,65,52,25,15,3,books[0]);
-  box(61,67,55,24,14,4,books[1]);
-  box(170,69,52,15,12,3,walnut);
-  box(177,73,55,2,3,23,walnut);
-  box(169,68,78,20,14,8,['#edc37e','#926845','#bd9056']);
+const screen = document.getElementById('study');
+const scene = screen.getContext('2d');
+const inspect = document.getElementById('inspect');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const seated = {height:1.43, z:.8, pitch:.23, x:0};
+const reading = {height:1.65, z:1.58, pitch:.76, x:.31};
+const eye = {...seated};
+let close = false;
+let corners = [];
+function changeView() {
+  if (!scene) return;
+  close = !close;
+  inspect.textContent = close ? '抬头看书房' : '低头看书';
 }
-drawStudy();
-
+inspect.addEventListener('click', changeView);
+screen.addEventListener('click', event => {
+  const rect = screen.getBoundingClientRect();
+  const x = (event.clientX-rect.left)*screen.width/rect.width;
+  const y = (event.clientY-rect.top)*screen.height/rect.height;
+  if (corners.length && y>=corners[0][1] && y<=corners[3][1] &&
+      x>=Math.min(corners[0][0],corners[3][0]) && x<=Math.max(corners[1][0],corners[2][0])) changeView();
+});
+const paper = {left:.02,right:.91,near:2.11,far:3.12,height:.817};
+const wood = ['#a16c4b','#70412e','#4e2c28'];
+const covers = [['#b77b51','#815140','#543933'],['#718577','#4d665c','#33483f'],['#9c5650','#713c41','#4d2c33'],['#7f83a4','#555b7c','#353953']];
+const meshes = [];
+function quad(color, points) { meshes.push({color,points}); }
+function box(x,y,z,w,h,d,colors) {
+  const r=x+w,t=y+h,b=z+d;
+  quad(colors[0],[[x,t,z],[r,t,z],[r,t,b],[x,t,b]]);
+  quad(colors[1],[[x,y,z],[r,y,z],[r,t,z],[x,t,z]]);
+  quad(colors[2],[[x,y,z],[x,t,z],[x,t,b],[x,y,b]]);
+  quad(colors[2],[[r,y,z],[r,t,z],[r,t,b],[r,y,b]]);
+}
+quad('#375053',[[-8,0,6],[8,0,6],[8,6,6],[-8,6,6]]);
+for(let x=-6;x<6;x+=.55) {
+  quad(Math.round(x/.55)%2 ? '#473836':'#51403a',[[x,0,1.97],[x+.53,0,1.97],[x+.53,0,6],[x,0,6]]);
+}
+box(-8,0,5.89,16,.17,.1,wood);
+box(-1.05,1.25,5.92,1.9,1.7,.04,['#755740','#493831','#473632']);
+box(-.98,1.32,5.87,1.76,1.56,.05,['#849fa0','#50747f','#42616a']);
+box(-.14,1.32,5.83,.08,1.56,.08,wood);
+box(-.98,2.08,5.83,1.76,.08,.08,wood);
+box(-1.11,1.23,5.77,2,.09,.15,wood);
+box(-3.42,0,5.2,1.36,2.88,.44,wood);
+for(let level=0;level<5;level++) {
+  const y=.2+level*.52;
+  box(-3.4,y,5.12,1.35,.07,.56,wood);
+  for(let i=0;i<9;i++) box(-3.32+i*.13,y+.07,5.19,.113,.25+(i*17%19)/100,.25,covers[(i+level)%4]);
+}
+for(const x of [-1.47,1.28]) for(const z of [1.99,3.26]) box(x,0,z,.12,.74,.12,wood);
+box(-1.58,.70,1.97,3.16,.10,1.54,wood);
+for(let i=0;i<8;i++) {
+  const z=1.99+i*.19;
+  quad(i%2?'#946143':'#9c6949',[[-1.56,.801,z],[1.56,.801,z],[1.56,.801,z+.177],[-1.56,.801,z+.177]]);
+}
+box(-.96,.802,2.08,1.91,.009,1.07,['#79443d','#542d29','#542d29']);
+box(-.90,.811,2.11,1.81,.006,1.01,['#decca3','#c2a879','#a38965']);
+for(let i=0;i<8;i++) {
+  const z=2.37+i*.071;
+  const end=i===7?-.38:-.14;
+  quad('#ae9777',[[-.77,.818,z],[end,.818,z],[end,.818,z+.008],[-.77,.818,z+.008]]);
+}
+box(-.013,.818,2.11,.031,.004,1.01,['#b49a73','#9e835e','#8d7554']);
+box(1.085,.805,3.08,.28,.045,.22,wood);
+box(1.21,.849,3.15,.035,.38,.035,wood);
+box(1.07,1.22,3.05,.31,.16,.19,['#e8c987','#dcae69','#a16c45']);
+box(-1.49,.803,3.02,.38,.04,.28,covers[1]);
+box(-1.44,.843,3.05,.33,.046,.23,covers[0]);
+function project(x,y,z) {
+  const up=y-eye.height, ahead=z-eye.z;
+  const sine=Math.sin(eye.pitch), cosine=Math.cos(eye.pitch);
+  const depth=ahead*cosine-up*sine;
+  const focal=screen.height*(screen.width<400?.77:1.01);
+  return [screen.width/2+(x-eye.x)*focal/depth,screen.height*.43-(up*cosine+ahead*sine)*focal/depth,depth];
+}
+function drawRoom(dt) {
+  if(!scene) return;
+  const target=close?reading:seated;
+  for(const key of ['height','z','pitch','x']) eye[key]+=(target[key]-eye[key])*(reduced.matches?1:1-Math.exp(-8*dt));
+  scene.fillStyle='#293b42';
+  scene.fillRect(0,0,screen.width,screen.height);
+  const faces=meshes.map(({color,points})=>{
+    const pixels=points.map(point=>project(...point));
+    return {color,pixels,depth:pixels.reduce((sum,p)=>sum+p[2],0)/4};
+  }).filter(face=>face.pixels.every(p=>p[2]>.04)).sort((a,b)=>b.depth-a.depth);
+  for(const {color,pixels} of faces) {
+    scene.fillStyle=color;
+    scene.beginPath();
+    pixels.forEach(([x,y],i)=>i?scene.lineTo(Math.round(x),Math.round(y)):scene.moveTo(Math.round(x),Math.round(y)));
+    scene.closePath();
+    scene.fill();
+  }
+  const {left,right,far,near,height}=paper;
+  corners=[project(left,height,far),project(right,height,far),project(right,height,near),project(left,height,near)];
+  scene.imageSmoothingEnabled=false;
+  for(let line=0;line<viewHeight;line+=2) {
+    const depth=far+(near-far)*line/viewHeight;
+    const from=project(left,height,depth);
+    const to=project(right,height,depth);
+    const next=project(left,height,far+(near-far)*(line+2)/viewHeight);
+    if(next[2]>.04) scene.drawImage(canvas,0,line,viewWidth,2,Math.floor(from[0]),Math.floor(from[1]),Math.ceil(to[0]-from[0]),Math.max(1,Math.ceil(next[1])-Math.floor(from[1])));
+  }
+}
+function setViewport() {
+  const narrow = screen.clientWidth < 580;
+  screen.width = narrow ? 360 : 640;
+  screen.height = narrow ? 330 : 360;
+}
+if (scene) {
+  setViewport();
+  window.addEventListener('resize',setViewport);
+} else {
+  screen.hidden=true;
+  canvas.classList.add('fallback');
+  inspect.hidden=true;
+}
 const keys = new Set();
 const pointers = new Map();
 let jumpRequested = false;
@@ -205,8 +239,9 @@ document.getElementById('restart').addEventListener('click', event => {
   jumpRequested = false;
   event.currentTarget.blur();
 });
-function draw(time, direction) {
-  ctx.clearRect(0,0,viewWidth,viewHeight);
+function drawPage(time, direction) {
+  ctx.fillStyle = '#f3dfb8';
+  ctx.fillRect(0,0,viewWidth,viewHeight);
   ctx.save();
   ctx.translate(-Math.round(camera.x),-Math.round(camera.y));
   ctx.textAlign = 'left';
@@ -257,7 +292,8 @@ const tick = 1 / 120;
 let last;
 let elapsed = 0;
 function frame(time) {
-  if (last !== undefined) elapsed += Math.min(0.05,(time - last) / 1000);
+  const frameDelta = last === undefined ? 0 : (time - last) / 1000;
+  elapsed += Math.min(0.05, frameDelta);
   last = time;
   const touch = [...pointers.values()];
   const direction = Number(right.some(key => keys.has(key)) || touch.includes('right'))
@@ -272,9 +308,11 @@ function frame(time) {
   }
   const message = player.won ? '找到书签了！' : player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
   if (message !== status.textContent) status.textContent = message;
-  draw(time,direction);
+  drawPage(time,direction);
+  drawRoom(Math.min(0.05, frameDelta));
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
 </script>
 </html>
