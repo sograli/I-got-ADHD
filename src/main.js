@@ -824,7 +824,7 @@ function syncUI(){
    worldHost.hidden=true;document.body.classList.remove('world-active');
   }else if(world||worldLoading)closeWorld();
   close=![scenes.INTRO,scenes.ROOM,scenes.ENDING].includes(kind);
-  inspect.textContent=close?'抬头看书房':'低头看书';
+  inspect.textContent=kind===scenes.READING?'合上书':close?'抬头看书房':'低头看书';
   inspect.hidden=![scenes.ROOM,scenes.READING,scenes.TEXT_FLIGHT,scenes.PLATFORM,scenes.RUNNER].includes(kind)||(is2D()&&escapePermission(game.hiddenProgress)!=='normal');
   panel.hidden=!(kind===scenes.INTRO||kind===scenes.READING||kind===scenes.ENDING||kind===scenes.CLOCK_CHALLENGE||isFlight());
   panel.dataset.scene=kind;
@@ -832,7 +832,7 @@ function syncUI(){
   if(previousScene===scenes.CLOCK_CHALLENGE&&game.extension>0)clockBurst=.95;
   byId('begin').hidden=kind!==scenes.INTRO;
   byId('readNext').hidden=kind!==scenes.READING;
-  byId('readNext').textContent=game.readingPage===config.pages?'合上书':'读下一页';
+  byId('readNext').textContent=game.readingPage===config.pages?'读完并合上书':game.readingPage===game.unlocked?'读完这段并合上书':'读下一页';
   breathButton.hidden=!isFlight();
   byId('giveIn').hidden=kind!==scenes.TEXT_FLIGHT;
   meter.hidden=!isFlight();
@@ -859,7 +859,7 @@ function syncUI(){
  for(const button of document.querySelectorAll('[data-move]'))button.hidden=kind!==scenes.PLATFORM;
  const message=kind===scenes.CLOCK_CHALLENGE?Math.ceil(game.challenge.remaining)+' 秒　'+game.challenge.presses+'/100':
  escapeNotice>0?'脱离失败':game.extension>0?'延长时间 '+Math.ceil(game.extension)+' 秒':
- kind===scenes.ROOM&&game.readingPage>game.unlocked?'重新打开书，看看文字发生了什么。':
+ kind===scenes.ROOM&&game.pendingMutation?'重新打开书，看看文字发生了什么。':
  is2D()?(game.hiddenProgress>=25?'♥'.repeat(game.health)+'　金币 '+game.coins+'　':'')+(hitNotice>0?'小心追兵':''):'';
  if(statusText.textContent!==message)statusText.textContent=message;
 }
@@ -937,17 +937,25 @@ function drawReading(time){
  if(game.scene===scenes.CLOCK_CHALLENGE){drawClockChallenge(time);return;}
  const text=story[game.readingPage-1];
  ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#443124';ctx.font='17px serif';
- if(isFlight()){
+ if(isFlight()||(game.scene===scenes.ROOM&&game.pendingMutation&&coverOpen>.02)){
   const flow=reduced.matches?0:flightTime;
   const strength=(1-game.breath/config.breathSeconds)**2;
-  Array.from(text).slice(0,100).forEach((ch,i)=>{
+  Array.from(text).reverse().forEach((ch,i)=>{
    const x=25+i%17*18,y=35+Math.floor(i/17)*27;
    ctx.save();ctx.translate(x+Math.sin(i*.9+flow*(.5+i%8*.16))*strength*20,y+Math.cos(i*.51+flow*(.7+i%5*.18))*strength*23);
    ctx.rotate(Math.sin(i+flow)*strength*.35);ctx.fillText(ch,0,0);ctx.restore();
   });
   return;
  }
- for(let i=0;i<text.length;i+=17)ctx.fillText(text.slice(i,i+17),25,27+Math.floor(i/17)*24);
+ for(let i=0;i<text.length;i+=17)ctx.fillText(text.slice(i,i+17),25,22+Math.floor(i/17)*23);
+ if(game.scene===scenes.READING){
+  const phase=(time/3800)%2;
+  const x=reduced.matches?54:54+252*(phase<=1?phase:2-phase);
+  ctx.save();
+  ctx.translate(x,Math.max(104,Math.min(248,Math.ceil(text.length/17)*23+47)));
+  drawStick(reduced.matches?0:Math.sin(time/85)*2.5);
+  ctx.restore();
+ }
 }
 
 let endingStarted=0,shownEnding=null,clockHeroX=viewWidth*.49,clockBurst=0;

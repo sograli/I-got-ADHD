@@ -15,21 +15,25 @@ export const escapePermission=p=>p<10?'normal':p<=15?'urgent':'locked';
 export class GameState{
  constructor(random=Math.random){this.random=random;this.reset();}
  reset(){
-  Object.assign(this,{scene:scenes.INTRO,readingPage:1,readThrough:0,unlocked:5,gamePageLabel:6,gameClock:config.start,timeMultiplier:1,ending:null,breath:0,extension:0,challenge:null,dayElapsed:false});
+  Object.assign(this,{scene:scenes.INTRO,readingPage:1,readThrough:0,unlocked:5,pendingMutation:false,gamePageLabel:6,gameClock:config.start,timeMultiplier:1,ending:null,breath:0,extension:0,challenge:null,dayElapsed:false});
   this.resetRun();
  }
  resetRun(){Object.assign(this,{hiddenProgress:0,loopCount:0,textCorruptionLevel:0,health:5,coins:0,energy:0,skills:[],invulnerability:0,slow:0,timeMultiplier:1});}
  move(next){if(!transitions[this.scene].includes(next))return false;this.scene=next;return true;}
  start(){this.move(scenes.ROOM);}
- open(){if(this.scene===scenes.ROOM)this.move(this.readingPage>this.unlocked?scenes.TEXT_FLIGHT:scenes.READING);}
+ open(){if(this.scene===scenes.ROOM)this.move(this.pendingMutation?scenes.TEXT_FLIGHT:scenes.READING);}
  readNext(){
   if(this.scene!==scenes.READING)return;
   this.readThrough=Math.max(this.readThrough,this.readingPage);
   if(this.readingPage===config.pages){this.finish('reading');return;}
   this.readingPage++;
-  if(this.readingPage>this.unlocked)this.move(scenes.ROOM);
+  if(this.readingPage>this.unlocked)this.lookUp();
  }
- lookUp(){if(this.scene===scenes.READING)return this.move(scenes.ROOM);return this.escape();}
+ lookUp(){
+  if(this.scene!==scenes.READING)return this.escape();
+  this.pendingMutation=true;
+  return this.move(scenes.ROOM);
+ }
  breathStart(){if(this.move(scenes.BREATHING))this.breath=0;}
  breathCancel(){if(this.move(scenes.TEXT_FLIGHT))this.breath=0;}
  release(){if(this.move(scenes.PLATFORM))this.hiddenProgress=1;}
@@ -38,7 +42,7 @@ export class GameState{
   if(!active.has(this.scene)&&this.scene!==scenes.TEXT_FLIGHT)return false;
   if(!force&&(escapePermission(this.hiddenProgress)==='locked'||this.extension>0))return false;
   if(!this.move(scenes.REALITY))return false;
-  this.resetRun();this.move(scenes.ROOM);return true;
+  this.resetRun();this.pendingMutation=true;this.move(scenes.ROOM);return true;
  }
  hurt(){
   if(!active.has(this.scene)||this.hiddenProgress<25||this.invulnerability>0)return false;
@@ -76,7 +80,10 @@ export class GameState{
    this.breath=Math.min(config.breathSeconds,this.breath+dt);
    if(this.breath>=config.breathSeconds){
     if(this.random()<config.sleepChance){this.gameClock=1440;this.finish('sleep');}
-    else{this.unlocked=Math.min(config.pages,this.unlocked+5);this.move(scenes.READING);}
+    else{
+     if(this.readingPage>this.unlocked)this.unlocked=Math.min(config.pages,this.unlocked+5);
+     this.pendingMutation=false;this.move(scenes.READING);
+    }
    }
   }
   if(active.has(this.scene)){
