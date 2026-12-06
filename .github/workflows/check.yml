@@ -1,0 +1,29 @@
+name: Verify build
+on:
+  push:
+    branches: [feature/narrative-world]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npm run build
+      - name: Check bundled soundtrack
+        run: test -n "$(find dist/assets -name '*.wav' -print -quit)"
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Play the built game on desktop and mobile
+        run: |
+          npm run preview -- --host 127.0.0.1 &
+          node scripts/smoke-browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playable-build
+          path: dist

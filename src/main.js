@@ -11,7 +11,7 @@ const rows = [
 ];
 const game=new GameState();
 let turn=1, turnDirection=1;
-const is2D=()=>game.scene===scenes.PLATFORM||game.scene===scenes.RUNNER;
+const is2D=()=>game.scene===scenes.PLATFORM||game.scene===scenes.RUNNER||(game.scene===scenes.WORLD_3D&&worldFailed);
 const isFlight=()=>game.scene===scenes.TEXT_FLIGHT||game.scene===scenes.BREATHING;
 const origin = 35;
 const cell = 27;
@@ -57,10 +57,21 @@ const patrols=[
 function activeMonsters() {
   if(game.hiddenProgress<2) return [];
   const count=game.hiddenProgress>=22?3:game.hiddenProgress>=12?2:1;
-  return patrols.slice(0,count).map(({row,x,range,rate},index)=>({
-    x:x+Math.sin(monsterTime*rate+index)*range,
-    y:platforms[row].y
-  }));
+  return enemies.slice(0,count);
+}
+let enemies=[];
+function updateEnemies(dt){
+ for(const enemy of activeMonsters()){
+  const target=player.row===enemy.row?Math.sign(player.x-enemy.x):enemy.direction;
+  const next=enemy.x+(target||enemy.direction)*dt*(22+Math.min(game.hiddenProgress,45));
+  if(supports(platforms[enemy.row],next-6)&&supports(platforms[enemy.row],next+6)){
+   enemy.x=next;enemy.direction=target||enemy.direction;
+  }else{
+   enemy.direction=-(target||enemy.direction);
+   const retreat=enemy.x+enemy.direction*dt*25;
+   if(supports(platforms[enemy.row],retreat-6)&&supports(platforms[enemy.row],retreat+6))enemy.x=retreat;
+  }
+ }
 }
 function hitsMonster(p) {
   return activeMonsters().some(m=>Math.abs(p.x-m.x)<15&&p.y>m.y-17&&p.y-31<m.y);
@@ -118,7 +129,6 @@ function follow(camera, player, dt) {
 
 const canvas = document.getElementById('page');
 const ctx = canvas.getContext('2d');
-const status = document.getElementById('status');
 const byId=id=>document.getElementById(id);
 let stun=0,boost=0;
 let gifts=[];
@@ -127,6 +137,7 @@ function resetPlatform(animate=false){
  Object.assign(player,start);
  Object.assign(camera,focus(player));
  monsterTime=0;hitNotice=0;resetBoss();
+ enemies=patrols.map(({row,x})=>({row,x,y:platforms[row].y,direction:1}));
  turn=animate&&!reduced.matches?0:1;
  gifts=[{x:175,row:0,type:'coin'},{x:293,row:1,type:'trap'},{x:353,row:2,type:'shield'},{x:445,row:3,type:'boost'},{x:470,row:3,type:'coin'}];
 }
@@ -677,9 +688,10 @@ soundtrack.loop = true;
 soundtrack.preload = 'auto';
 soundtrack.volume = 0;
 let audioContext, gain;
-let muted = false, requesting = false, lastLevel = -1;
+let muted = false, requesting = false, lastLevel = -1, unlockedAudio=false, fadeStop=0;
 function musicLevel(progress){return .7*Math.max(0,Math.min(1,(progress-10)/15));}
 function unlockMusic(){
+  unlockedAudio=true;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if(!audioContext && AudioContextClass && location.protocol !== 'file:'){
     audioContext = new AudioContextClass();
@@ -691,6 +703,9 @@ function unlockMusic(){
     lastLevel = -1;
   }
   if(audioContext?.state === 'suspended') audioContext.resume().catch(()=>{});
+  if(musicLevel(game.hiddenProgress)>0)playSoundtrack();
+}
+function playSoundtrack(){
   if(requesting || !soundtrack.paused) return;
   requesting = true;
   soundtrack.play().catch(()=>{}).finally(()=>{requesting=false;});
@@ -705,10 +720,18 @@ musicToggle.addEventListener('click',()=>{
   updateMusic();
 });
 function updateMusic(){
-  const level=muted||document.hidden||game.scene===scenes.ENDING?0:musicLevel(game.hiddenProgress);
+  const progress=musicLevel(game.hiddenProgress);
+  const playing=progress>0&&game.scene!==scenes.ENDING&&game.scene!==scenes.ROOM&&!document.hidden;
+  const level=muted||!playing?0:progress;
+  if(playing && unlockedAudio && soundtrack.paused && lastLevel!==level)playSoundtrack();
+  if(playing)fadeStop=0;
+  else if(soundtrack.paused===false){
+    fadeStop||=performance.now()+400;
+    if(performance.now()>=fadeStop){soundtrack.pause();fadeStop=0;}
+  }
   if(level === lastLevel) return;
   lastLevel = level;
-  if(gain) gain.gain.setTargetAtTime(level,audioContext.currentTime,level===0?.025:.8);
+  if(gain) gain.gain.setTargetAtTime(level,audioContext.currentTime,level===0?.11:.8);
   else soundtrack.volume = level;
 }
 document.addEventListener('visibilitychange',updateMusic);
@@ -730,6 +753,7 @@ function escapeAction(){
 }
 function restart(){
  game.reset();
+ closeWorld();worldFailed=false;worldNotice.textContent='';
  soundtrack.pause();
  soundtrack.currentTime=0;
  stun=0;boost=0;escapeNotice=0;
@@ -760,6 +784,8 @@ const endings={
 function syncUI(){
  const kind=game.scene;
  if(previousScene!==kind||previousPage!==game.readingPage){
+  if(kind===scenes.WORLD_3D)openWorld();
+  else if(world||worldLoading)closeWorld();
   close=![scenes.INTRO,scenes.ROOM,scenes.ENDING].includes(kind);
   inspect.textContent=close?'抬头看书房':'低头看书';
   inspect.hidden=![scenes.ROOM,scenes.READING,scenes.TEXT_FLIGHT,scenes.PLATFORM,scenes.RUNNER].includes(kind)||(is2D()&&escapePermission(game.hiddenProgress)!=='normal');
@@ -778,6 +804,10 @@ function syncUI(){
   readingLabel.textContent=is2D()||kind===scenes.WORLD_3D?'第 '+game.gamePageLabel+' 页':'实体书 '+game.readingPage+' / '+config.pages;
   previousScene=kind;previousPage=game.readingPage;
  }
+ byId('worldHud').hidden=!world;
+ skillButton.disabled=!game.skills.length;
+ skillButton.textContent=game.skills.length?'E · '+game.skills[0]:'E · 技能';
+ if(world)byId('worldHealth').textContent='♥'.repeat(game.health);
  const permission=escapePermission(game.hiddenProgress);
  if(is2D())inspect.hidden=permission!=='normal'||game.extension>0;
  escapeButton.hidden=!is2D()||permission!=='urgent'||game.extension>0;
@@ -807,6 +837,20 @@ function drawRoomTime(){
    scene.fillStyle=glow;scene.fillRect(0,0,screen.width,screen.height);
   }
  }
+ if(game.ending==='legend'){
+  scene.save();
+  scene.strokeStyle='#798947';scene.lineWidth=3;
+  scene.beginPath();scene.moveTo(24,screen.height*.82);scene.bezierCurveTo(77,screen.height*.37,26,screen.height*.28,88,12);scene.stroke();
+  scene.fillStyle='#87954f';
+  for(let i=0;i<11;i++){scene.beginPath();scene.ellipse(35+i*4,screen.height*.77-i*screen.height*.058,12,5,i%2?.7:-.7,0,Math.PI*2);scene.fill();}
+  scene.strokeStyle='#d6cab3';scene.lineWidth=.65;
+  const x=screen.width-17,y=16;
+  for(let i=0;i<6;i++){
+   const a=.25+i*.29;scene.beginPath();scene.moveTo(x,y);scene.lineTo(x-Math.sin(a)*73,y+Math.cos(a)*73);scene.stroke();
+  }
+  for(let r=12;r<73;r+=13){scene.beginPath();scene.arc(x,y,r,Math.PI*.51,Math.PI*.99);scene.stroke();}
+  scene.restore();
+ }
  const [x,y]=project(.95,2.75,5.82);
  const r=screen.height*.038;
  if(!Number.isFinite(x+y))return;
@@ -819,13 +863,44 @@ function drawRoomTime(){
  }
  scene.restore();
 }
+let world=null,worldFailed=false,worldTicket=0,worldLoading=false;
+const worldHost=byId('world');
+const worldNotice=byId('worldNotice');
+const skillButton=byId('skill');
+const energyMeter=byId('energy');
+function closeWorld(){
+ worldTicket++;worldLoading=false;
+ world?.dispose();world=null;worldHost.hidden=true;document.body.classList.remove('world-active');
+}
+async function openWorld(){
+ if(world||worldLoading||worldFailed)return;
+ const ticket=++worldTicket;
+ worldLoading=true;
+ worldNotice.textContent='正在打开书中世界…';
+ try{
+  const {createWorld}=await import('./scenes/world-3d.js');
+  if(ticket!==worldTicket||game.scene!==scenes.WORLD_3D)return;
+  worldHost.hidden=false;document.body.classList.add('world-active');
+  world=createWorld(worldHost,energyMeter,game);
+  worldNotice.textContent='';
+ }catch(error){
+  if(ticket!==worldTicket)return;
+  console.warn('The 3D scene could not start',error);
+  closeWorld();worldFailed=true;
+  worldNotice.textContent='此设备无法启动 3D，已切回书页跑酷。';
+  resetPlatform();
+ }finally{if(ticket===worldTicket)worldLoading=false;}
+}
+skillButton.onclick=()=>world?.useSkill();
+window.addEventListener('keydown',event=>{if(event.code==='KeyE'&&!event.repeat)world?.useSkill();});
 function drawReading(time){
  ctx.fillStyle='#f5e2bf';ctx.fillRect(0,0,viewWidth,viewHeight);
+ if(game.scene===scenes.CLOCK_CHALLENGE){drawClockChallenge(time);return;}
  const text=story[game.readingPage-1];
  ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#443124';ctx.font='17px serif';
  if(isFlight()){
   const flow=reduced.matches?0:flightTime;
-  const strength=1-game.breath/config.breathSeconds;
+  const strength=(1-game.breath/config.breathSeconds)**2;
   Array.from(text).slice(0,100).forEach((ch,i)=>{
    const x=25+i%17*18,y=35+Math.floor(i/17)*27;
    ctx.save();ctx.translate(x+Math.sin(i*.9+flow*(.5+i%8*.16))*strength*20,y+Math.cos(i*.51+flow*(.7+i%5*.18))*strength*23);
@@ -836,6 +911,35 @@ function drawReading(time){
  for(let i=0;i<text.length;i+=17)ctx.fillText(text.slice(i,i+17),25,27+Math.floor(i/17)*24);
 }
 
+let endingStarted=0,shownEnding=null;
+function drawClockChallenge(time){
+ const remaining=game.challenge.remaining/config.challengeSeconds;
+ const x=viewWidth*.5+(remaining)*viewWidth*.43,y=viewHeight*.52-remaining*70;
+ ctx.fillStyle='#1a243b';ctx.fillRect(0,0,viewWidth,viewHeight);
+ ctx.save();ctx.translate(viewWidth*.49,viewHeight*.66);drawHero(0);ctx.restore();
+ ctx.save();ctx.translate(x,y);ctx.rotate(reduced.matches?0:time*.0015);
+ ctx.fillStyle='#563658';ctx.strokeStyle='#e7a7c0';ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(0,0,25+(1-remaining)*16,0,Math.PI*2);ctx.fill();ctx.stroke();
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(Math.sin(a)*19,Math.cos(a)*19);ctx.lineTo(Math.sin(a)*23,Math.cos(a)*23);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(0,0);ctx.lineTo(10,8);ctx.stroke();ctx.restore();
+}
+function drawEnding(time){
+ if(shownEnding!==game.ending){shownEnding=game.ending;endingStarted=time;}
+ const t=reduced.matches?1:Math.min(1,(time-endingStarted)/2800);
+ if(game.ending==='legend'&&t<1){
+  scene.fillStyle='#1a2236';scene.fillRect(0,0,screen.width,screen.height);
+  scene.fillStyle='#44475d';scene.fillRect(screen.width*.65,screen.height*.14,39,screen.height*.71);
+  scene.strokeStyle='#b79a6e';scene.beginPath();
+  scene.moveTo(screen.width*.66,screen.height*.40);scene.lineTo(screen.width*.66,screen.height*.82);scene.stroke();
+  scene.fillStyle='#d9b2c5';scene.fillRect(screen.width*.65-22*t,screen.height*(.40+.39*Math.min(1,t*1.8)),13,19);
+  scene.fillStyle='#bf4254';scene.fillRect(screen.width*(.15+.45*t),screen.height*.79,16,22);
+  return;
+ }
+ const shades={wasted:[9,11,19,.84],sleep:[25,29,54,.64],reading:[204,145,78,.15],legend:[69,63,38,.16]};
+ const [r,g,b,alpha]=shades[game.ending];
+ scene.fillStyle='rgba('+[r,g,b,alpha*t].join(',')+')';
+ scene.fillRect(0,0,screen.width,screen.height);
+}
 const tick = 1 / 120;
 let last;
 let elapsed = 0;
@@ -848,20 +952,21 @@ function frame(time){
  syncUI();
  elapsed+=Math.min(frameDelta,.05);
  const touch=[...pointers.values()];
- const direction=game.scene===scenes.RUNNER?1:Number(right.some(key=>keys.has(key))||touch.includes('right'))-Number(left.some(key=>keys.has(key))||touch.includes('left'));
+ const direction=game.scene===scenes.RUNNER||worldFailed&&game.scene===scenes.WORLD_3D?1:Number(right.some(key=>keys.has(key))||touch.includes('right'))-Number(left.some(key=>keys.has(key))||touch.includes('left'));
  while(elapsed>=tick){
   if(is2D()&&turn>=1){
    const oldY=player.y;
    stun=Math.max(0,stun-tick);boost=Math.max(0,boost-tick);
    monsterTime+=tick;hitNotice=Math.max(0,hitNotice-tick);
-   step(player,direction,jumpRequested,tick);moveBoss(tick);collect();
+   step(player,direction,jumpRequested,tick);updateEnemies(tick);moveBoss(tick);collect();
    const hit=!player.won&&(hitsMonster(player)||bossCaught(player));
    if(hit&&game.hiddenProgress<25){resetPlatform();hitNotice=1.6;}
    else if(hit&&game.hurt()){resetBoss();hitNotice=1.6;}
    if(oldY>pageHeight&&player.y===start.y){if(game.hiddenProgress>=25)game.hurt();resetBoss();}
-   if(player.won){game.loop();resetPlatform(true);}
+   if(player.won){game.loop();resetPlatform(game.scene===scenes.PLATFORM);}
    follow(camera,player,tick);
   }
+  if(game.scene===scenes.WORLD_3D&&world)world.step(tick,jumpRequested);
   turn=Math.min(1,turn+tick/.65);
   jumpRequested=false;elapsed-=tick;
  }
@@ -872,7 +977,12 @@ function frame(time){
  }
  updateMusic();
  if(is2D())drawPage(time,direction);else drawReading(time);
- drawRoom(Math.min(.05,frameDelta));
+ if(world)world.draw();
+ else{
+  drawRoom(Math.min(.05,frameDelta));
+  if(scene&&game.scene===scenes.ENDING)drawEnding(time);
+ }
+ if(!game.ending)shownEnding=null;
  requestAnimationFrame(frame);
 }
 resetPlatform();
