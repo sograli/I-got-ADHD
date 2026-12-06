@@ -1,10 +1,13 @@
 import { chromium, devices } from 'playwright';
 import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
 const url='http://127.0.0.1:4173/I-got-ADHD/';
 for(let attempt=0;attempt<40;attempt++){
  try{if((await fetch(url)).ok)break;}catch{}
  await new Promise(resolve=>setTimeout(resolve,300));
 }
+const worldChunk=(await readdir('dist/assets')).find(name=>/^world-3d-.+\.js$/.test(name));
+assert.ok(worldChunk,'Missing bundled world');
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  for(const options of [{viewport:{width:1280,height:720}},devices['iPhone 13']]){
@@ -35,6 +38,28 @@ try{
    await page.mouse.up();
   }
   assert.equal(await page.locator('#readingLabel').textContent(),'实体书 6 / 20');
+  if(!options.hasTouch){
+   const result=await page.evaluate(async chunk=>{
+    const {createWorld}=await import(new URL('assets/'+chunk,location.href).href);
+    const host=document.createElement('div');
+    host.style.cssText='width:640px;height:360px';
+    document.body.append(host);
+    const energy=document.createElement('progress');
+    energy.max=100;
+    const state={coins:10,energy:0,skills:[],slow:0,hits:0,hurt(){this.hits++;}};
+    const world=createWorld(host,energy,state);
+    const canvas=host.querySelector('canvas');
+    for(let i=0;i<420;i++)world.step(1/120,i===90);
+    world.draw();
+    const rendered=canvas.width>0&&canvas.height>0&&energy.value>0;
+    const skill=state.skills.length===1;
+    world.useSkill();
+    world.dispose();
+    host.remove();
+    return {rendered,skill,removed:!canvas.isConnected,spent:state.skills.length===0};
+   },worldChunk);
+   assert.deepEqual(result,{rendered:true,skill:true,removed:true,spent:true});
+  }
   assert.deepEqual(errors,[]);
   await context.close();
  }

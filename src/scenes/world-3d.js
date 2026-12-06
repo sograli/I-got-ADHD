@@ -5,7 +5,19 @@ const cycleLength=72;
 const speed=8;
 const positions=[4,10,16,23,31,39,47,55,64];
 const gaps=[[20,2.9],[43,3.2],[61,3]];
-const glyphs='水扌人忄山宀言木火礻月';
+// Stroke coordinates keep the volumetric text independent of installed fonts.
+const glyphStrokes=[
+ [[[14,4],[14,23],[10,24]],[[5,9],[10,9],[8,15],[4,19]],[[22,8],[16,14],[20,20],[24,22]]], // 水
+ [[[5,9],[20,9]],[[15,3],[15,23],[11,24]],[[5,17],[21,13]]], // 扌
+ [[[15,4],[13,12],[9,18],[4,24]],[[13,12],[17,19],[24,24]]], // 人
+ [[[12,4],[12,24]],[[6,11],[5,17]],[[17,9],[23,14]]], // 忄
+ [[[13,5],[13,22]],[[5,11],[5,23],[23,23],[23,10]]], // 山
+ [[[13,4],[15,6]],[[6,12],[7,9],[23,9],[22,12]]], // 宀
+ [[[14,3],[16,5]],[[4,8],[24,8]],[[8,11],[20,11]],[[8,14],[20,14]],[[8,18],[20,18],[20,24],[8,24],[8,18]]], // 言
+ [[[4,11],[24,11]],[[14,4],[14,25]],[[14,11],[10,17],[4,22]],[[14,11],[18,17],[24,22]]], // 木
+ [[[15,4],[14,14],[10,20],[5,24]],[[14,14],[18,20],[24,24]],[[5,9],[8,14]],[[23,8],[19,13]]], // 火
+ [[[8,5],[8,17],[6,24]],[[8,5],[21,5],[21,23],[17,24]],[[8,11],[21,11]],[[8,16],[21,16]]] // 月
+];
 const materials={
  ground:0x263650,edge:0x58839c,coat:0x315a9c,skin:0xf0b883,metal:0xbcd7df,hair:0x623e34,
  red:0x9d273c,dark:0x281e3d,purple:0x554279,trim:0xe8aa64,eye:0xff987a
@@ -104,9 +116,14 @@ export function createWorld(host,hud,game){
  for(const y of [0,5,10,15.9])mesh(tower,new THREE.TorusGeometry(1.15,.10,10,36),materials.trim,0,y,0,true).rotation.x=Math.PI/2;
  const inkCanvas=document.createElement('canvas');inkCanvas.width=28;inkCanvas.height=28;
  const brush=inkCanvas.getContext('2d',{willReadFrequently:true});
- const samples=Array.from(glyphs,char=>{
-  brush.clearRect(0,0,28,28);brush.font='25px "Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif';
-  brush.textAlign='center';brush.textBaseline='middle';brush.fillStyle='#fff';brush.fillText(char,14,15);
+ const samples=glyphStrokes.map(strokes=>{
+  brush.clearRect(0,0,28,28);
+  brush.strokeStyle='#fff';brush.lineWidth=2;brush.lineJoin='round';brush.lineCap='round';
+  for(const points of strokes){
+   brush.beginPath();brush.moveTo(...points[0]);
+   for(const point of points.slice(1))brush.lineTo(...point);
+   brush.stroke();
+  }
   const data=brush.getImageData(0,0,28,28).data;
   const dots=[];for(let y=0;y<28;y++)for(let x=0;x<28;x++)if(data[(y*28+x)*4+3]>115)dots.push([x-13.5,13.5-y]);
   return dots;
