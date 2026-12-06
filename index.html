@@ -11,7 +11,7 @@
 <canvas id="page" width="360" height="250" aria-label="书页平台关卡"></canvas>
 <div class="controls" id="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
 <section id="narrative" aria-label="阅读与剧情"><h2 id="endingTitle"></h2><p id="story"></p><div class="actions"><button id="begin">进入书房</button><button id="readNext" hidden>读下一页</button><button id="breath" hidden>按住深呼吸</button><progress id="breathMeter" max="3" value="0" hidden aria-label="深呼吸进度"></progress><button id="giveIn" hidden>跟着文字走</button></div></section><button id="escape" hidden>F 键脱离</button><p id="stageStatus" role="status"></p>
-<p id="worldNotice" role="status"></p><div id="world" hidden aria-label="三维书中世界"></div><div id="worldHud" hidden><span id="worldHealth" aria-label="生命值"></span> <progress id="energy" max="100" aria-label="能量"></progress> <button id="skill">E · 技能</button></div>
+<div id="clockBurst" hidden aria-label="时钟碎裂">◌　✧　◈　✦　◌</div><p id="worldNotice" role="status"></p><div id="world" hidden aria-label="三维书中世界"></div><div id="worldHud" hidden><span id="worldHealth" aria-label="生命值"></span> <progress id="energy" max="100" aria-label="能量"></progress> <button id="skill">E · 技能</button></div>
 </main>
 <script type="module" src="./src/main.js"></script>
 </html>

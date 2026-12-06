@@ -160,6 +160,7 @@ const seated = {height:1.43, z:.8, pitch:.23, x:0};
 const reading = {height:1.65, z:1.58, pitch:.76, x:.31};
 const eye = {...seated,tilt:0,zoom:1};
 let close = false;
+let coverOpen=0;
 let corners = [];
 function changeView() {
   if(game.scene===scenes.ROOM)game.open();
@@ -438,7 +439,7 @@ function drawRoom(dt) {
   }
   const {left,right,far,near,height}=paper;
   corners=[projectBook(left,height,far),projectBook(right,pageY(1),far),projectBook(right,pageY(1),near),projectBook(left,height,near)];
-  if(!close&&!is2D())return;
+  if(!close&&!is2D()&&coverOpen<.01){drawBookCover(dt);return;}
   scene.imageSmoothingEnabled=true;
   const columns=8;
   for(let col=0;col<columns;col++){
@@ -453,6 +454,28 @@ function drawRoom(dt) {
     }
   }
   scene.setTransform(1,0,0,1,0,0);
+  drawBookCover(dt);
+}
+function drawBookCover(dt){
+ const target=close?1:0;
+ const delta=target-coverOpen;
+ coverOpen=reduced.matches||Math.abs(delta)<.001?target:coverOpen+delta*(1-Math.exp(-7*dt));
+ if(coverOpen>=.995)return;
+ const angle=coverOpen*Math.PI*.96;
+ const width=1.85-.90*coverOpen;
+ const pivot=-.94+.94*coverOpen;
+ const edge=pivot+Math.cos(angle)*width;
+ const height=.878+Math.sin(angle)*width*.76;
+ const corners=[
+  projectBook(pivot,.878,3.15),projectBook(edge,height,3.15),
+  projectBook(edge,height,2.08),projectBook(pivot,.878,2.08)
+ ];
+ if(corners.some(p=>p[2]<.04))return;
+ scene.save();
+ scene.beginPath();
+ corners.forEach(([x,y],i)=>i?scene.lineTo(x,y):scene.moveTo(x,y));
+ scene.closePath();scene.fillStyle=coverOpen<.52?'#704638':'#c09873';scene.fill();
+ scene.strokeStyle='#ac7753';scene.lineWidth=1.4;scene.stroke();scene.restore();
 }
 function setViewport() {
   const narrow = screen.clientWidth < 580;
@@ -639,8 +662,18 @@ function drawPage(time, direction) {
   ctx.scale(player.facing,1);
   const stride = direction && player.row >= 0 ? Math.sin(time / 65) * 3 : 0;
   const armor = rise(.04,1,progress);
-  ctx.globalAlpha = 1-armor;
-  if (armor < 1) drawStick(stride);
+  const lettering=1-rise(1,5,game.hiddenProgress);
+  ctx.globalAlpha=(1-armor)*(1-lettering);
+  if(armor<1)drawStick(stride);
+  if(lettering>0){
+   ctx.globalAlpha=lettering;
+   ctx.font='9px serif';ctx.fillStyle='#513c33';ctx.textAlign='center';
+   const source=story[game.readingPage-1];
+   const drift=reduced.matches?0:Math.sin(time*.008)*lettering;
+   [[0,-32],[0,-24],[-7,-17],[6,-18],[0,-14],[-5,-7],[5,-7],[-6,0],[7,0]].forEach(([x,y],i)=>{
+    ctx.fillText(source[i],x+Math.sin(i*2)*drift*3,y+drift*2);
+   });
+  }
   const hero = rise(.28,.78,progress);
   ctx.globalAlpha = armor*(1-hero);
   ctx.fillStyle = '#a84339';
@@ -784,13 +817,19 @@ const endings={
 function syncUI(){
  const kind=game.scene;
  if(previousScene!==kind||previousPage!==game.readingPage){
-  if(kind===scenes.WORLD_3D)openWorld();
-  else if(world||worldLoading)closeWorld();
+  if(kind===scenes.WORLD_3D){
+   if(world){worldHost.hidden=false;document.body.classList.add('world-active');}
+   else openWorld();
+  }else if(kind===scenes.CLOCK_CHALLENGE&&world){
+   worldHost.hidden=true;document.body.classList.remove('world-active');
+  }else if(world||worldLoading)closeWorld();
   close=![scenes.INTRO,scenes.ROOM,scenes.ENDING].includes(kind);
   inspect.textContent=close?'抬头看书房':'低头看书';
   inspect.hidden=![scenes.ROOM,scenes.READING,scenes.TEXT_FLIGHT,scenes.PLATFORM,scenes.RUNNER].includes(kind)||(is2D()&&escapePermission(game.hiddenProgress)!=='normal');
   panel.hidden=!(kind===scenes.INTRO||kind===scenes.READING||kind===scenes.ENDING||kind===scenes.CLOCK_CHALLENGE||isFlight());
   panel.dataset.scene=kind;
+  if(kind===scenes.CLOCK_CHALLENGE)clockHeroX=viewWidth*.49;
+  if(previousScene===scenes.CLOCK_CHALLENGE&&game.extension>0)clockBurst=.95;
   byId('begin').hidden=kind!==scenes.INTRO;
   byId('readNext').hidden=kind!==scenes.READING;
   byId('readNext').textContent=game.readingPage===config.pages?'合上书':'读下一页';
@@ -804,7 +843,7 @@ function syncUI(){
   readingLabel.textContent=is2D()||kind===scenes.WORLD_3D?'第 '+game.gamePageLabel+' 页':'实体书 '+game.readingPage+' / '+config.pages;
   previousScene=kind;previousPage=game.readingPage;
  }
- byId('worldHud').hidden=!world;
+ byId('worldHud').hidden=!world||kind!==scenes.WORLD_3D;
  skillButton.disabled=!game.skills.length;
  skillButton.textContent=game.skills.length?'E · '+game.skills[0]:'E · 技能';
  if(world)byId('worldHealth').textContent='♥'.repeat(game.health);
@@ -891,8 +930,8 @@ async function openWorld(){
   resetPlatform();
  }finally{if(ticket===worldTicket)worldLoading=false;}
 }
-skillButton.onclick=()=>world?.useSkill();
-window.addEventListener('keydown',event=>{if(event.code==='KeyE'&&!event.repeat)world?.useSkill();});
+skillButton.onclick=()=>{if(game.scene===scenes.WORLD_3D)world?.useSkill();};
+window.addEventListener('keydown',event=>{if(game.scene===scenes.WORLD_3D&&event.code==='KeyE'&&!event.repeat)world?.useSkill();});
 function drawReading(time){
  ctx.fillStyle='#f5e2bf';ctx.fillRect(0,0,viewWidth,viewHeight);
  if(game.scene===scenes.CLOCK_CHALLENGE){drawClockChallenge(time);return;}
@@ -911,12 +950,13 @@ function drawReading(time){
  for(let i=0;i<text.length;i+=17)ctx.fillText(text.slice(i,i+17),25,27+Math.floor(i/17)*24);
 }
 
-let endingStarted=0,shownEnding=null;
+let endingStarted=0,shownEnding=null,clockHeroX=viewWidth*.49,clockBurst=0;
 function drawClockChallenge(time){
  const remaining=game.challenge.remaining/config.challengeSeconds;
- const x=viewWidth*.5+(remaining)*viewWidth*.43,y=viewHeight*.52-remaining*70;
+ const x=clockHeroX*(1-remaining)+viewWidth*.93*remaining;
+ const y=viewHeight*.58-remaining*84;
  ctx.fillStyle='#1a243b';ctx.fillRect(0,0,viewWidth,viewHeight);
- ctx.save();ctx.translate(viewWidth*.49,viewHeight*.66);drawHero(0);ctx.restore();
+ ctx.save();ctx.translate(clockHeroX,viewHeight*.66);drawHero(0);ctx.restore();
  ctx.save();ctx.translate(x,y);ctx.rotate(reduced.matches?0:time*.0015);
  ctx.fillStyle='#563658';ctx.strokeStyle='#e7a7c0';ctx.lineWidth=3;
  ctx.beginPath();ctx.arc(0,0,25+(1-remaining)*16,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -940,6 +980,11 @@ function drawEnding(time){
  scene.fillStyle='rgba('+[r,g,b,alpha*t].join(',')+')';
  scene.fillRect(0,0,screen.width,screen.height);
 }
+function updateClockBurst(){
+ const burst=byId('clockBurst');
+ burst.hidden=clockBurst<=0;
+ if(clockBurst>0)burst.style.setProperty('--burst',clockBurst);
+}
 const tick = 1 / 120;
 let last;
 let elapsed = 0;
@@ -953,6 +998,9 @@ function frame(time){
  elapsed+=Math.min(frameDelta,.05);
  const touch=[...pointers.values()];
  const direction=game.scene===scenes.RUNNER||worldFailed&&game.scene===scenes.WORLD_3D?1:Number(right.some(key=>keys.has(key))||touch.includes('right'))-Number(left.some(key=>keys.has(key))||touch.includes('left'));
+ if(game.scene===scenes.CLOCK_CHALLENGE)clockHeroX=Math.max(36,Math.min(viewWidth-36,clockHeroX+direction*95*Math.min(frameDelta,.05)));
+ clockBurst=Math.max(0,clockBurst-frameDelta);
+ updateClockBurst();
  while(elapsed>=tick){
   if(is2D()&&turn>=1){
    const oldY=player.y;
@@ -977,7 +1025,7 @@ function frame(time){
  }
  updateMusic();
  if(is2D())drawPage(time,direction);else drawReading(time);
- if(world)world.draw();
+ if(world&&game.scene===scenes.WORLD_3D)world.draw();
  else{
   drawRoom(Math.min(.05,frameDelta));
   if(scene&&game.scene===scenes.ENDING)drawEnding(time);
