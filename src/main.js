@@ -1,3 +1,6 @@
+import {GameState,scenes,config,escapePermission} from './core/game-state.js';
+import {story} from './data/story.js';
+import {platformText} from './systems/text-mutation.js';
 import soundtrackUrl from '../Adventure_Seamless_Loop_Full_Mix.wav?url';
 'use strict';
 const rows = [
@@ -6,49 +9,22 @@ const rows = [
   '书页藏着一条小路一直通向远方，风起。',
   '字里行间的光慢慢亮起照见一枚旧书签。'
 ];
-const pageCount=25;
-let bookPage=1, turn=1, turnDirection=1;
-const alternatives=[
-  rows,
-  ['窗前落下一束光，照亮了摊开的书本。','故事沿着纸面走到河岸，水面映出天光。','小人穿过原野找到了河边的石桥，风来。','他把刚拾到的那一枚黄叶夹在书的末尾。'],
-  ['云从山的背后起，绕过安静的小村庄。','旅人听见一只鸟在林里，便停步侧耳听。','他循着鸟声找到了山坡上的小屋，天晴。','屋内的一盏小灯照亮了他回家的那条路。'],
-  ['雨沿着窗台落下，打湿了早晨的小路。','行人把外衣轻轻披肩上，踩过青石小路。','桥头有一间亮着暖灯的旧书铺子，灯暖。','他推开木门拾起了一本已经褪色的旧书。'],
-  ['桌上的影子拉长，太阳走到了山西面。','旅人沿着一行清楚的字，看见远处群山。','风把山间的故事吹到了他的耳边，声轻。','他坐下来把这一整段故事一笔笔地写完。'],
-  ...[["远方的树把影子轻轻投在了石阶上","旅人拾起了一片落在旧井旁边的叶","他把叶片放进了贴身携带的布口袋","一只白鸟从山谷尽头飞向晴朗天空"],["窗外的晚风吹动墙角那一串银风铃","钟摆一下一下地数着剩下来的时间","长长的影子在墙纸上慢慢叠在一起","灯下的旅人默默记住了这一刻光亮"],["渡船离开码头滑进了泛着银光的河","船夫把一盏小灯挂在船头照亮水波","沿岸的小屋逐一亮起橘黄色的窗灯","那个熟悉的屋顶渐渐退到夜色里面"],["旅人循着泥土上的足印走进了丛林","低矮的树枝挂住了旅人身后的披风","天上稠密的云层之间漏下一点月光","路口的石碑刻着一串看不清的名字"],["一阵很轻的回声在空旷的山洞回荡","石上的水珠折射出一小块碧绿光斑","远方传来的声响惊醒了沉睡的群鸟","灰色的羽毛穿过洞口落在他的掌心"],["小舟穿过了长满芦苇的水湾和浅滩","蓝色雾气从露水浸湿的河岸上升起","挂在桅杆边的红布慢慢浸透了晨露","晨光里看得见沿着堤岸绵延的树林"],["沙粒从高耸的砖墙一粒粒落进指间","长满苔藓的台阶伸进了更深的夜里","旅人摸到了石门上一个浅浅的凹痕","一枚铜币刚好贴合那道奇怪的痕迹"],["背后的木门缓缓合上只剩一道细光","屋内的镜面藏着整条长廊的倒影","桌角那块玉石安静地散出淡青光辉","隔着玻璃有些低语若隐若现地传来"],["小城正中央矗立着一座倾斜的钟楼","打着补丁的旗帜被大风卷到了半空","几只灰鸽从悬铃和石梁之间飞出去","冷清的广场上堆满被雨淋湿的信封"],["石壁深处的花纹逐渐裂开了一道缝","金色尘埃沿着石缝飘散在宽广空中","旅人眼见书脊中央透出一片陌生光","最后一个句号碎在了空旷的回声里"],["铁砧余温与薄霜同时从石台上浮起","水流绕过田埂沉进了淹没的老地窖","火星沿着碎瓦一路闪到高耸的屋脊","赤红披风迎着晚风掩住了勇者肩头"],["青石深井倒映着云端上很亮的星河","一把长剑横在生满青苔的泉眼旁边","两排松树静立在无人踏过的雪野上","披风边缘落满了一夜悄悄凝结的霜"],["海风卷着贝壳掠过残破的灯塔窗台","纸船穿过潮水冲开的第二道堤岸线","甲板木纹接连浮现起一圈圈金光来","一盏青色灯火点亮无人守望的港口"],["在高塔的南面有一片很深的杉树林","木头搭起的小桥晃进了雨后的薄雾","泛着红光的落日把远峰染成深紫色","一条长长的绳索垂在岩石边的裂口"],["飞过高墙的乌鸦把阴影投在了地面","铁锁坠下时传来一声短促的清鸣声","城墙东边已然出现了一条发光窄路","旅人拾起划在空中的剑光向前奔去"],["黑影沿着断掉的石梁追进蓝色走廊","散落在地上的残页卷入黄昏的风里","前方那片天光一明一灭照亮了路口","漆黑的双角掠过了一排低低的门楣"],["尖塔旁的小窗像风铃一样震动几下","风声把背后沉重的脚步声夹在当中","铜灯下只剩伸向东边的一串新足印","一道雪白的光从前方的拱桥间升起"],["墨浪顺着石壁涌向了摇晃的木栈道","旅人在高高的踏板上轻巧地跳过去","脚下碎屑落进了深井里看不见尽头","远处竟还有一扇虚掩着的红铜大门"],["无风的夜晚却卷起了一阵黑色纸雨","墙面残留的图案开始慢慢向下流淌","剑尖的反光从碎裂的镜面扫到脚边","旅人循着最后一缕光爬上了小山丘"],["群山尽头升起的一线晨光格外清晰","深渊传来一声叹息随后便沉进寂静","星辰退回了泛着淡金的天空另一边","旅人终于触到了书页尽头的那枚光"]]
-];
-function wordPlatform(page,row,letters) {
-  const source=Array.from(alternatives[page-1][row]).filter(c=>c!=='，');
-  if(page>5) for(let i=source.length-1;i>0;i--){
-    const j=(page*29+row*17+i*11)%(i+1);
-    [source[i],source[j]]=[source[j],source[i]];
-  }
-  let pos=0;
-  return letters.map(letter=>{
-    if(page===15) return '';
-    if(letter==='，') return page>=15?'':letter;
-    const i=pos++;
-    if(page>15){
-      const character=source[i]??source[0];
-      const radicals='氵扌亻忄艹宀讠纟犭衤冫辶彳阝廴礻钅灬刂攵';
-      return radicals[(character.charCodeAt(0)+page*7+i*3)%radicals.length];
-    }
-    return page>=11&&(i%4===1||(i+page)%7===0)?'':source[i]??'';
-  });
-}
+const game=new GameState();
+let turn=1, turnDirection=1;
+const is2D=()=>game.scene===scenes.PLATFORM||game.scene===scenes.RUNNER;
+const isFlight=()=>game.scene===scenes.TEXT_FLIGHT||game.scene===scenes.BREATHING;
 const origin = 35;
 const cell = 27;
 const platforms = rows.map((text, index) => ({
   y: 112 + index * 87,
   letters: Array.from(text)
 }));
-let glyphs=platforms.map(({letters},row)=>wordPlatform(bookPage,row,letters));
+let glyphs;
 const start = {x: origin + cell / 2, y: platforms[0].y, vy: 0, row: 0, facing: 1, won: false};
 const player = {...start};
 let pageDistance = 0;
 const awakeningDistance = 430;
-function worldProgress() {
-  return Math.min(1,(bookPage-1+Math.min(.98,pageDistance/awakeningDistance))/14);
-}
+function worldProgress(){return Math.min(1,game.hiddenProgress/50);}
 const clamp01 = value => Math.max(0,Math.min(1,value));
 function rise(from,to,value) {
   const t = clamp01((value-from)/(to-from));
@@ -61,13 +37,13 @@ let monsterTime=0;
 let hitNotice=0;
 let bossX=-34,bossY=start.y;
 function moveBoss(dt){
-  if(bookPage<21) return;
-  const limit=111+(bookPage-21)*5;
+  if(game.hiddenProgress<15||stun>0) return;
+  const limit=Math.min(133,106+game.hiddenProgress*.55);
   bossX+=Math.max(-limit*dt,Math.min(limit*dt,player.x-bossX));
   bossY+=Math.max(-130*dt,Math.min(130*dt,player.y-bossY));
 }
 function bossCaught(p){
-  return bookPage>=21&&Math.abs(p.x-bossX)<22&&Math.abs(p.y-bossY)<27;
+  return game.hiddenProgress>=15&&Math.abs(p.x-bossX)<22&&Math.abs(p.y-bossY)<27;
 }
 function resetBoss(){
   bossX=-34;
@@ -79,8 +55,8 @@ const patrols=[
   {row:2,x:255,range:20,rate:1.6}
 ];
 function activeMonsters() {
-  if(bookPage<=15) return [];
-  const count=bookPage>=19?3:bookPage>=17?2:1;
+  if(game.hiddenProgress<2) return [];
+  const count=game.hiddenProgress>=22?3:game.hiddenProgress>=12?2:1;
   return patrols.slice(0,count).map(({row,x,range,rate},index)=>({
     x:x+Math.sin(monsterTime*rate+index)*range,
     y:platforms[row].y
@@ -102,7 +78,7 @@ function step(p, direction, jump, dt) {
     p.row = -1;
   }
   if (direction) p.facing = direction;
-  p.x = Math.max(14, Math.min(562, p.x + direction * 148 * dt));
+  p.x = Math.max(14, Math.min(562, p.x + direction * (game.scene===scenes.RUNNER?166:148) * (game.slow>0?.6:1) * (boost>0?1.18:1) * dt));
   if (p.row >= 0 && supports(platforms[p.row], p.x)) {
     p.won = p.row === platforms.length - 1 && p.x >= finish;
     return;
@@ -143,33 +119,28 @@ function follow(camera, player, dt) {
 const canvas = document.getElementById('page');
 const ctx = canvas.getContext('2d');
 const status = document.getElementById('status');
-const prevPage=document.getElementById('prevPage');
-const nextPage=document.getElementById('nextPage');
-const pageNumber=document.getElementById('pageNumber');
-function refreshPages(){
-  prevPage.disabled=bookPage===1;
-  nextPage.disabled=bookPage===pageCount;
-  pageNumber.textContent='第 '+bookPage+' / '+pageCount+' 页';
+const byId=id=>document.getElementById(id);
+let stun=0,boost=0;
+let gifts=[];
+function resetPlatform(animate=false){
+ glyphs=platformText(story[game.readingPage-1],platforms.map(p=>p.letters),game.loopCount,game.textCorruptionLevel);
+ Object.assign(player,start);
+ Object.assign(camera,focus(player));
+ monsterTime=0;hitNotice=0;resetBoss();
+ turn=animate&&!reduced.matches?0:1;
+ gifts=[{x:175,row:0,type:'coin'},{x:293,row:1,type:'trap'},{x:353,row:2,type:'shield'},{x:445,row:3,type:'boost'},{x:470,row:3,type:'coin'}];
 }
-function enterPage(page,reset=false){
-  if(page<1 || page>pageCount || (!reset&&page===bookPage)) return;
-  turnDirection=page>=bookPage?1:-1;
-  bookPage=page;
-  glyphs=platforms.map(({letters},row)=>wordPlatform(page,row,letters));
-  turn=reset||reduced.matches?1:0;
-  pageDistance=0;
-  monsterTime=0;
-  resetBoss();
-  hitNotice=0;
-  Object.assign(player,start);
-  Object.assign(camera,focus(player));
-  jumpRequested=false;
-  refreshPages();
+function collect(){
+ if(game.hiddenProgress<15)return;
+ gifts=gifts.filter(({x,row,type})=>{
+  if(Math.abs(player.x-x)>14||Math.abs(player.y-platforms[row].y)>21)return true;
+  if(type==='coin')game.coins++;
+  if(type==='trap')stun=4;
+  if(type==='shield')game.invulnerability=4;
+  if(type==='boost')boost=3;
+  return false;
+ });
 }
-prevPage.addEventListener('click',()=>enterPage(bookPage-1));
-nextPage.addEventListener('click',()=>enterPage(bookPage+1));
-refreshPages();
-
 const screen = document.getElementById('study');
 const scene = screen.getContext('2d');
 const inspect = document.getElementById('inspect');
@@ -180,9 +151,8 @@ const eye = {...seated,tilt:0,zoom:1};
 let close = false;
 let corners = [];
 function changeView() {
-  if (!scene) return;
-  close = !close;
-  inspect.textContent = close ? '抬头看书房' : '低头看书';
+  if(game.scene===scenes.ROOM)game.open();
+  else if(!game.lookUp()&&is2D())showEscapeFailure();
 }
 inspect.addEventListener('click', changeView);
 screen.addEventListener('click', event => {
@@ -403,7 +373,7 @@ let viewpoint = '';
 function drawRoom(dt) {
   if(!scene) return;
   const base=close?reading:seated;
-  const unfold=Math.min(1,(bookPage-1)/(pageCount-1));
+  const unfold=Math.min(1,game.hiddenProgress/50);
   const target={height:base.height+.17*unfold,z:base.z+(close?-.08:.35)*unfold,
     pitch:base.pitch+(close?-.10:.10)*unfold,x:base.x+(close?-.04:.13)*unfold,
     tilt:.69*unfold,zoom:1+(close?.025:.21)*unfold};
@@ -439,6 +409,7 @@ function drawRoom(dt) {
     }
   }
   scene.drawImage(roomBackdrop,0,0);
+  drawRoomTime();
   const dim = rise(.02,1,worldProgress());
   if (dim > 0) {
     const bookEdge = [
@@ -456,6 +427,7 @@ function drawRoom(dt) {
   }
   const {left,right,far,near,height}=paper;
   corners=[projectBook(left,height,far),projectBook(right,pageY(1),far),projectBook(right,pageY(1),near),projectBook(left,height,near)];
+  if(!close&&!is2D())return;
   scene.imageSmoothingEnabled=true;
   const columns=8;
   for(let col=0;col<columns;col++){
@@ -492,6 +464,12 @@ const right = ['ArrowRight','KeyD'];
 const jumps = ['Space','ArrowUp','KeyW'];
 window.addEventListener('keydown', event => {
   const code = event.code;
+  if(code==='KeyF'&&!event.repeat){escapeAction();return;}
+  if(code==='Space'&&game.scene===scenes.CLOCK_CHALLENGE){
+    event.preventDefault();
+    if(!event.repeat)game.challengePress();
+    return;
+  }
   if (![...left,...right,...jumps].includes(code) || event.target.closest?.('button')) return;
   event.preventDefault();
   keys.add(code);
@@ -509,9 +487,9 @@ for (const button of document.querySelectorAll('[data-move]')) {
     button.addEventListener(name, event => pointers.delete(event.pointerId));
   }
 }
-document.getElementById('jump').addEventListener('click', () => { jumpRequested = true; });
+byId('jump').addEventListener('click',()=>{if(game.scene===scenes.CLOCK_CHALLENGE)game.challengePress();else jumpRequested=true;});
 document.getElementById('restart').addEventListener('click', event => {
-  enterPage(1,true);
+  restart();
   event.currentTarget.blur();
 });
 function drawStick(stride) {
@@ -591,7 +569,7 @@ function drawPage(time, direction) {
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#614634';
   ctx.font = '16px serif';
-  ctx.globalAlpha = (1-sky)*(bookPage<=5?1:0);
+  ctx.globalAlpha = 0;
   ctx.fillText('第一章 · 掉进字里行间', origin, 28);
   ctx.globalAlpha = 1;
   for (const [row,{y,letters}] of platforms.entries()) {
@@ -601,26 +579,16 @@ function drawPage(time, direction) {
       const x = origin + index * cell;
       const solid = supports({letters},x+cell/2);
       ctx.globalAlpha = solid ? 1 : 1-sky*.56;
-      ctx.fillStyle = bookPage>15?'#365c7e':letter==='，'?'#a33221':'#34281f';
-      if(bookPage>15&&solid){
-        ctx.fillRect(x,y,cell,2);
-        ctx.fillStyle=(index+row)%2?'#54436d':'#294761';
-      }
-      ctx.fillText(glyphs[row][index],x+cell/2,y);
-      if(bookPage>=11&&solid&&!glyphs[row][index]){
-        ctx.globalAlpha=bookPage>=15?.88:.51;
-        ctx.fillStyle=['#465c76','#715b83','#956c70','#507686'][(index+row*3)%4];
-        const height=4+(index*7+row)%8;
-        ctx.beginPath();
-        ctx.moveTo(x,y+4);
-        ctx.lineTo(x+10,y-height);
-        ctx.lineTo(x+cell,y+3);
-        ctx.lineTo(x+cell,y+7);
-        ctx.lineTo(x,y+7);
-        ctx.closePath();
-        ctx.fill();
-      }
-      if (letter === '，' && bookPage<15) {
+      ctx.fillStyle = letter==='，'?'#a33221':worldProgress()>.4?'#294761':'#34281f';
+      const glyph=glyphs?.[row]?.[index]??'';
+      const warp=reduced.matches?0:game.textCorruptionLevel;
+      ctx.save();
+      ctx.translate(x+cell/2,y);
+      ctx.rotate(Math.sin(index*.7+row)*warp*.36);
+      ctx.scale(1-warp*.2,1+warp*.28);
+      ctx.fillText(glyph,0,0);
+      ctx.restore();
+      if (letter === '，' && game.hiddenProgress<25) {
         ctx.fillRect(x + 12,y + 32,3,8);
         ctx.fillRect(x + 9,y + 37,9,2);
         ctx.fillRect(x + 11,y + 39,5,2);
@@ -632,7 +600,13 @@ function drawPage(time, direction) {
   ctx.fillRect(finish - 7, 339, 14, 20);
   ctx.fillStyle = '#f3dfb8';
   ctx.fillRect(finish - 2, 355, 4, 4);
-  if(bookPage>=21) drawDemon();
+  if(game.hiddenProgress>=15)drawDemon();
+  if(game.hiddenProgress>=15)for(const {x,row,type} of gifts){
+    const y=platforms[row].y-14;
+    ctx.fillStyle={coin:'#edbd50',trap:'#b46ac9',shield:'#68bfdd',boost:'#f28d61'}[type];
+    const size=game.hiddenProgress>=25?10:6;
+    ctx.fillRect(x-size/2,y,size,size);
+  }
   for(const {x,y} of activeMonsters()) {
     const hop=Math.round(Math.abs(Math.sin(monsterTime*5+x))*3);
     const left=Math.round(x)-11, top=y-15-hop;
@@ -656,7 +630,7 @@ function drawPage(time, direction) {
   const armor = rise(.04,1,progress);
   ctx.globalAlpha = 1-armor;
   if (armor < 1) drawStick(stride);
-  const hero = rise(16,20,bookPage+Math.min(1,pageDistance/awakeningDistance));
+  const hero = rise(.28,.78,progress);
   ctx.globalAlpha = armor*(1-hero);
   ctx.fillStyle = '#a84339';
   ctx.fillRect(-12,-21,5,16);
@@ -703,11 +677,8 @@ soundtrack.loop = true;
 soundtrack.preload = 'auto';
 soundtrack.volume = 0;
 let audioContext, gain;
-let muted = false, requesting = false, startedChapter = false, lastLevel = -1;
-function musicLevel(page){
-  if(page <= 10) return 0;
-  return .06 + .64 * Math.min(1,(page-11)/14);
-}
+let muted = false, requesting = false, lastLevel = -1;
+function musicLevel(progress){return .7*Math.max(0,Math.min(1,(progress-10)/15));}
 function unlockMusic(){
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if(!audioContext && AudioContextClass && location.protocol !== 'file:'){
@@ -734,60 +705,175 @@ musicToggle.addEventListener('click',()=>{
   updateMusic();
 });
 function updateMusic(){
-  if(bookPage <= 10) startedChapter = false;
-  else if(!startedChapter && !soundtrack.paused && soundtrack.readyState >= 2){
-    soundtrack.currentTime = 0;
-    startedChapter = true;
-  }
-  const level = muted || document.hidden || !startedChapter ? 0 : musicLevel(bookPage);
+  const level=muted||document.hidden||game.scene===scenes.ENDING?0:musicLevel(game.hiddenProgress);
   if(level === lastLevel) return;
   lastLevel = level;
   if(gain) gain.gain.setTargetAtTime(level,audioContext.currentTime,level===0?.025:.8);
   else soundtrack.volume = level;
 }
 document.addEventListener('visibilitychange',updateMusic);
+
+const panel=byId('narrative');
+const storyText=byId('story');
+const clock=byId('clock');
+const readingLabel=byId('readingLabel');
+const breathButton=byId('breath');
+const meter=byId('breathMeter');
+const escapeButton=byId('escape');
+const statusText=byId('stageStatus');
+let previousScene=null,previousPage=0,previousMutation=-1,escapeNotice=0,flightTime=0;
+function showEscapeFailure(){escapeNotice=1.3;}
+function escapeAction(){
+ if(is2D()||game.scene===scenes.WORLD_3D){
+  if(!game.escape())showEscapeFailure();
+ }
+}
+function restart(){
+ game.reset();
+ soundtrack.pause();
+ soundtrack.currentTime=0;
+ stun=0;boost=0;escapeNotice=0;
+ keys.clear();pointers.clear();jumpRequested=false;
+ resetPlatform();
+}
+byId('begin').onclick=()=>game.start();
+byId('readNext').onclick=()=>game.readNext();
+byId('giveIn').onclick=()=>game.release();
+escapeButton.onclick=escapeAction;
+breathButton.addEventListener('pointerdown',event=>{
+ event.preventDefault();breathButton.setPointerCapture(event.pointerId);game.breathStart();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])breathButton.addEventListener(event,()=>game.breathCancel());
+breathButton.addEventListener('keydown',event=>{
+ if(!['Space','Enter'].includes(event.code))return;
+ event.preventDefault();if(!event.repeat)game.breathStart();
+});
+breathButton.addEventListener('keyup',event=>{if(['Space','Enter'].includes(event.code))game.breathCancel();});
+window.addEventListener('blur',()=>game.breathCancel());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)game.breathCancel();});
+const endings={
+ wasted:['恭喜你又浪费了一天','时钟撞碎了空中的最后一个字，房间一点点暗了下去。'],
+ reading:['好结局？','阿澄合上书，端着它走进厨房，把渡口那一段讲给妈妈听。'],
+ sleep:['这是一场豪赌','你在读到下一页之前睡着了。再抬起头时，时钟已经指向午夜。'],
+ legend:['烂柯人','勇者把公主带离高塔。回到书房时，藤蔓已攀过墙角，蛛网挂在窗边。']
+};
+function syncUI(){
+ const kind=game.scene;
+ if(previousScene!==kind||previousPage!==game.readingPage){
+  close=![scenes.INTRO,scenes.ROOM,scenes.ENDING].includes(kind);
+  inspect.textContent=close?'抬头看书房':'低头看书';
+  inspect.hidden=![scenes.ROOM,scenes.READING,scenes.TEXT_FLIGHT,scenes.PLATFORM,scenes.RUNNER].includes(kind)||(is2D()&&escapePermission(game.hiddenProgress)!=='normal');
+  panel.hidden=!(kind===scenes.INTRO||kind===scenes.READING||kind===scenes.ENDING||kind===scenes.CLOCK_CHALLENGE||isFlight());
+  panel.dataset.scene=kind;
+  byId('begin').hidden=kind!==scenes.INTRO;
+  byId('readNext').hidden=kind!==scenes.READING;
+  byId('readNext').textContent=game.readingPage===config.pages?'合上书':'读下一页';
+  breathButton.hidden=!isFlight();
+  byId('giveIn').hidden=kind!==scenes.TEXT_FLIGHT;
+  meter.hidden=!isFlight();
+  storyText.textContent=kind===scenes.READING?story[game.readingPage-1] : kind===scenes.INTRO?'妈妈：「今天把这本书看完。」　你：「哦。」' : isFlight()?'文字正在离开纸面。按住按钮三秒，等它们安静下来。' : kind===scenes.CLOCK_CHALLENGE?'时钟正在逼近。用空格或跳跃按钮击碎它。' : kind===scenes.ENDING?endings[game.ending][1]:'';
+  byId('endingTitle').textContent=kind===scenes.ENDING?endings[game.ending][0]:'';
+  if(kind===scenes.ROOM){stun=0;boost=0;flightTime=0;resetPlatform();}
+  if(is2D()&&previousScene!==scenes.PLATFORM&&previousScene!==scenes.RUNNER)resetPlatform();
+  readingLabel.textContent=is2D()||kind===scenes.WORLD_3D?'第 '+game.gamePageLabel+' 页':'实体书 '+game.readingPage+' / '+config.pages;
+  previousScene=kind;previousPage=game.readingPage;
+ }
+ const permission=escapePermission(game.hiddenProgress);
+ if(is2D())inspect.hidden=permission!=='normal'||game.extension>0;
+ escapeButton.hidden=!is2D()||permission!=='urgent'||game.extension>0;
+ escapeButton.style.setProperty('--urgency',Math.min(1,(game.hiddenProgress-10)/5));
+ const minutes=Math.floor(game.gameClock)%1440;
+ const display=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+ if(clock.textContent!==display)clock.textContent=display;
+ meter.value=game.breath;
+ byId('controls').hidden=!(is2D()||kind===scenes.WORLD_3D||kind===scenes.CLOCK_CHALLENGE);
+ for(const button of document.querySelectorAll('[data-move]'))button.hidden=kind!==scenes.PLATFORM;
+ const message=kind===scenes.CLOCK_CHALLENGE?Math.ceil(game.challenge.remaining)+' 秒　'+game.challenge.presses+'/100':
+ escapeNotice>0?'脱离失败':game.extension>0?'延长时间 '+Math.ceil(game.extension)+' 秒':
+ kind===scenes.ROOM&&game.readingPage>game.unlocked?'重新打开书，看看文字发生了什么。':
+ is2D()?(game.hiddenProgress>=25?'♥'.repeat(game.health)+'　金币 '+game.coins+'　':'')+(hitNotice>0?'小心追兵':''):'';
+ if(statusText.textContent!==message)statusText.textContent=message;
+}
+function drawRoomTime(){
+ const m=game.gameClock;
+ const daylight=1-rise(900,1260,m)*.66;
+ scene.fillStyle='rgba(23,31,51,'+(1-daylight)+')';
+ scene.fillRect(0,0,screen.width,screen.height);
+ if(m>=1080&&m<1440){
+  const [x,y]=project(1.02,1.38,2.89);
+  if(Number.isFinite(x+y)){
+   const glow=scene.createRadialGradient(x,y,2,x,y,screen.height*.35);
+   glow.addColorStop(0,'rgba(255,220,150,.55)');glow.addColorStop(1,'rgba(255,200,120,0)');
+   scene.fillStyle=glow;scene.fillRect(0,0,screen.width,screen.height);
+  }
+ }
+ const [x,y]=project(.95,2.75,5.82);
+ const r=screen.height*.038;
+ if(!Number.isFinite(x+y))return;
+ scene.save();scene.translate(x,y);
+ scene.fillStyle='#ead2a5';scene.strokeStyle='#684f38';scene.lineWidth=3;
+ scene.beginPath();scene.arc(0,0,r,0,2*Math.PI);scene.fill();scene.stroke();
+ for(const [fraction,length] of [[m/720,.55],[m/60,.79]]){
+  const a=fraction*Math.PI*2;
+  scene.beginPath();scene.moveTo(0,0);scene.lineTo(Math.sin(a)*r*length,-Math.cos(a)*r*length);scene.stroke();
+ }
+ scene.restore();
+}
+function drawReading(time){
+ ctx.fillStyle='#f5e2bf';ctx.fillRect(0,0,viewWidth,viewHeight);
+ const text=story[game.readingPage-1];
+ ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#443124';ctx.font='17px serif';
+ if(isFlight()){
+  const flow=reduced.matches?0:flightTime;
+  const strength=1-game.breath/config.breathSeconds;
+  Array.from(text).slice(0,100).forEach((ch,i)=>{
+   const x=25+i%17*18,y=35+Math.floor(i/17)*27;
+   ctx.save();ctx.translate(x+Math.sin(i*.9+flow*(.5+i%8*.16))*strength*20,y+Math.cos(i*.51+flow*(.7+i%5*.18))*strength*23);
+   ctx.rotate(Math.sin(i+flow)*strength*.35);ctx.fillText(ch,0,0);ctx.restore();
+  });
+  return;
+ }
+ for(let i=0;i<text.length;i+=17)ctx.fillText(text.slice(i,i+17),25,27+Math.floor(i/17)*24);
+}
+
 const tick = 1 / 120;
 let last;
 let elapsed = 0;
-function frame(time) {
-  const frameDelta = last === undefined ? 0 : (time - last) / 1000;
-  elapsed += Math.min(0.05, frameDelta);
-  last = time;
-  const touch = [...pointers.values()];
-  const direction = Number(right.some(key => keys.has(key)) || touch.includes('right'))
-    - Number(left.some(key => keys.has(key)) || touch.includes('left'));
-  while (elapsed >= tick) {
-    const previousY = player.y;
-    const previousX = player.x;
-    if(turn>=1&&!player.won) {
-      monsterTime+=tick;
-      hitNotice=Math.max(0,hitNotice-tick);
-      step(player,direction,jumpRequested,tick);
-      moveBoss(tick);
-    }
-    turn=Math.min(1,turn+tick/.65);
-    const caught=!player.won&&bossCaught(player);
-    const hit=!player.won&&(hitsMonster(player)||caught);
-    const respawned = previousY > pageHeight && player.y === start.y;
-    recordMovement(previousX,respawned);
-    if(hit){
-      Object.assign(player,start);
-      hitNotice=caught?2.2:1.6;
-      resetBoss();
-    }
-    if (hit||respawned) Object.assign(camera,focus(player));
-    if (respawned) resetBoss();
-    if(player.won&&bookPage<pageCount) enterPage(bookPage+1);
-    follow(camera,player,tick);
-    jumpRequested = false;
-    elapsed -= tick;
+function frame(time){
+ const frameDelta=last===undefined?0:Math.max(0,(time-last)/1000);
+ last=time;
+ if(!document.hidden)game.update(Math.min(frameDelta,1));
+ flightTime+=Math.min(frameDelta,.05);
+ escapeNotice=Math.max(0,escapeNotice-frameDelta);
+ syncUI();
+ elapsed+=Math.min(frameDelta,.05);
+ const touch=[...pointers.values()];
+ const direction=game.scene===scenes.RUNNER?1:Number(right.some(key=>keys.has(key))||touch.includes('right'))-Number(left.some(key=>keys.has(key))||touch.includes('left'));
+ while(elapsed>=tick){
+  if(is2D()&&turn>=1){
+   const oldY=player.y;
+   stun=Math.max(0,stun-tick);boost=Math.max(0,boost-tick);
+   monsterTime+=tick;hitNotice=Math.max(0,hitNotice-tick);
+   step(player,direction,jumpRequested,tick);moveBoss(tick);collect();
+   const hit=!player.won&&(hitsMonster(player)||bossCaught(player));
+   if(hit&&game.hiddenProgress<25){resetPlatform();hitNotice=1.6;}
+   else if(hit&&game.hurt()){resetBoss();hitNotice=1.6;}
+   if(oldY>pageHeight&&player.y===start.y){if(game.hiddenProgress>=25)game.hurt();resetBoss();}
+   if(player.won){game.loop();resetPlatform(true);}
+   follow(camera,player,tick);
   }
-  const message = player.won ? '读到最后一页了。' : hitNotice>0?(bookPage>=21?'回到这页开头，继续向书签跑！':'碰到怪物，已回到这页开头。'):player.row >= 0 ? '第 ' + (player.row + 1) + ' / 4 行' : status.textContent;
-  if (message !== status.textContent) status.textContent = message;
-  updateMusic();
-  drawPage(time,direction);
-  drawRoom(Math.min(0.05, frameDelta));
-  requestAnimationFrame(frame);
+  turn=Math.min(1,turn+tick/.65);
+  jumpRequested=false;elapsed-=tick;
+ }
+ const mutation=Math.floor(game.textCorruptionLevel*12);
+ if(is2D()&&mutation!==previousMutation){
+  glyphs=platformText(story[game.readingPage-1],platforms.map(p=>p.letters),game.loopCount,game.textCorruptionLevel);
+  previousMutation=mutation;
+ }
+ updateMusic();
+ if(is2D())drawPage(time,direction);else drawReading(time);
+ drawRoom(Math.min(.05,frameDelta));
+ requestAnimationFrame(frame);
 }
+resetPlatform();
 requestAnimationFrame(frame);
-

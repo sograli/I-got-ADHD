@@ -6,11 +6,11 @@
 <link rel="stylesheet" href="./src/style.css">
 <main>
 <header><h1>I got ADHD</h1><div class="actions"><button id="inspect">低头看书</button><button id="music" aria-pressed="false">静音</button><button id="restart">重新开始</button></div></header>
-<p>碰到书签会自动翻页。平台间的缺口通往下一行，遇到怪物可以跳过去。</p>
+<p><strong id="clock">08:00</strong>　<span id="readingLabel"></span></p>
 <canvas id="study" width="640" height="360" aria-label="从桌前看向书房和摊在木桌上的书"></canvas>
 <canvas id="page" width="360" height="250" aria-label="书页平台关卡"></canvas>
-<div class="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
-<nav class="actions" aria-label="翻页"><button id="prevPage">上一页</button><output id="pageNumber" aria-live="polite">第 1 / 25 页</output><button id="nextPage">下一页</button></nav>
+<div class="controls" id="controls"><div><button data-move="left" aria-label="向左移动">←</button> <button data-move="right" aria-label="向右移动">→</button> <button id="jump">跳跃</button></div><span>← → 移动 · 空格跳跃</span></div>
+<section id="narrative" aria-label="阅读与剧情"><h2 id="endingTitle"></h2><p id="story"></p><div class="actions"><button id="begin">进入书房</button><button id="readNext" hidden>读下一页</button><button id="breath" hidden>按住深呼吸</button><progress id="breathMeter" max="3" value="0" hidden aria-label="深呼吸进度"></progress><button id="giveIn" hidden>跟着文字走</button></div></section><button id="escape" hidden>F 键脱离</button><p id="stageStatus" role="status"></p>
 <p id="status" role="status">第 1 / 4 行</p>
 </main>
 <script type="module" src="./src/main.js"></script>

@@ -5,3 +5,5 @@ header,.controls,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:cente
 #page{display:none}#page.fallback{display:block;width:min(100%,640px);margin:auto}
 .controls{margin-top:14px}button{font:inherit;color:inherit;background:#334347;border:1px solid #b49778;padding:8px 13px;border-radius:4px;min-height:44px;cursor:pointer}nav{margin-top:14px}button:disabled{opacity:.42;cursor:default}button:active{background:#516263}button:focus-visible{outline:3px solid #ffc876;outline-offset:3px}[data-move]{touch-action:none}[hidden]{display:none!important}
 @media(max-width:580px){body{padding:14px 10px}#study{max-height:none}}
+
+#story{font-family:serif;font-size:clamp(1.12rem,2vw,1.45rem);line-height:1.9;max-width:44em}#endingTitle:empty{display:none}#narrative{border-bottom:1px solid #775a43;padding:0 0 1rem}#breath{touch-action:none;user-select:none}#escape{position:fixed;right:1rem;top:1rem;z-index:5;background:#772f37;box-shadow:0 0 calc(7px + var(--urgency)*22px) #f16661}#stageStatus{min-height:1.5em}
