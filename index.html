@@ -719,62 +719,55 @@ function drawPage(time, direction) {
     ctx.fillRect(x,0,width,viewHeight);
   }
 }
-const musicToggle=document.getElementById('music');
-let audio=null, volume=null, muted=false, nextBeat=0, beatIndex=0, lastGain=-1;
-const melody=[62,65,69,72,69,65,64,67,60,64,67,71,69,67,65,64];
-const bass=[38,38,41,41,36,36,43,43];
+const musicToggle = document.getElementById('music');
+const soundtrack = new Audio('./Adventure_Seamless_Loop_Full_Mix.wav');
+soundtrack.loop = true;
+soundtrack.preload = 'auto';
+soundtrack.volume = 0;
+let audioContext, gain;
+let muted = false, requesting = false, startedChapter = false, lastLevel = -1;
 function musicLevel(page){
-  if(page<=10) return 0;
-  return .012+.128*Math.min(1,(page-11)/14);
+  if(page <= 10) return 0;
+  return .06 + .64 * Math.min(1,(page-11)/14);
 }
 function unlockMusic(){
-  const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio) return;
-  if(!audio){
-    audio=new Audio();
-    volume=audio.createGain();
-    volume.gain.value=0;
-    volume.connect(audio.destination);
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if(!audioContext && AudioContextClass && location.protocol !== 'file:'){
+    audioContext = new AudioContextClass();
+    gain = audioContext.createGain();
+    gain.gain.value = 0;
+    audioContext.createMediaElementSource(soundtrack).connect(gain);
+    gain.connect(audioContext.destination);
+    soundtrack.volume = 1;
+    lastLevel = -1;
   }
-  if(audio.state==='suspended') audio.resume().catch(()=>{});
+  if(audioContext?.state === 'suspended') audioContext.resume().catch(()=>{});
+  if(requesting || !soundtrack.paused) return;
+  requesting = true;
+  soundtrack.play().catch(()=>{}).finally(()=>{requesting=false;});
 }
 window.addEventListener('pointerdown',unlockMusic,{passive:true});
 window.addEventListener('keydown',unlockMusic);
 musicToggle.addEventListener('click',()=>{
-  muted=!muted;
+  muted = !muted;
   musicToggle.setAttribute('aria-pressed',String(muted));
-  musicToggle.textContent=muted?'取消静音':'静音';
+  musicToggle.textContent = muted ? '取消静音' : '静音';
   unlockMusic();
+  updateMusic();
 });
-function note(midi,at,duration,loudness,type){
-  const voice=audio.createOscillator(), envelope=audio.createGain();
-  voice.type=type;
-  voice.frequency.value=440*Math.pow(2,(midi-69)/12);
-  envelope.gain.setValueAtTime(0,at);
-  envelope.gain.linearRampToValueAtTime(loudness,at+.035);
-  envelope.gain.exponentialRampToValueAtTime(.001,at+duration);
-  voice.connect(envelope);
-  envelope.connect(volume);
-  voice.start(at);
-  voice.stop(at+duration+.01);
-}
 function updateMusic(){
-  if(!audio||audio.state!=='running') return;
-  const now=audio.currentTime;
-  const loudness=muted||document.hidden?0:musicLevel(bookPage);
-  if(loudness!==lastGain){
-    volume.gain.setTargetAtTime(loudness,now,loudness===0?.025:.8);
-    lastGain=loudness;
+  if(bookPage <= 10) startedChapter = false;
+  else if(!startedChapter && !soundtrack.paused && soundtrack.readyState >= 2){
+    soundtrack.currentTime = 0;
+    startedChapter = true;
   }
-  if(loudness===0){nextBeat=0;return;}
-  if(nextBeat<now) nextBeat=now+.025;
-  while(nextBeat<now+.17){
-    note(melody[beatIndex%melody.length],nextBeat,.52,.58,'triangle');
-    if(beatIndex%2===0) note(bass[Math.floor(beatIndex/2)%bass.length],nextBeat,.86,.36,'sine');
-    beatIndex++;
-    nextBeat+=.31;
-  }
+  const level = muted || document.hidden || !startedChapter ? 0 : musicLevel(bookPage);
+  if(level === lastLevel) return;
+  lastLevel = level;
+  if(gain) gain.gain.setTargetAtTime(level,audioContext.currentTime,level===0?.025:.8);
+  else soundtrack.volume = level;
 }
+document.addEventListener('visibilitychange',updateMusic);
 const tick = 1 / 120;
 let last;
 let elapsed = 0;
